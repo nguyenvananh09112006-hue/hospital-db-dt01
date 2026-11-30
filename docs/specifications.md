@@ -66,7 +66,7 @@ Trong môi trường bệnh viện và các cơ sở y tế hiện đại, việ
 2. **Nhân viên hành chính (Receptionist / Cashier):** Tiếp nhận bệnh nhân, tạo mới và cập nhật hồ sơ bệnh nhân, đặt lịch hẹn và phân phòng khám, lập hóa đơn và thu viện phí.
 3. **Bác sĩ (Doctor):** Tiếp nhận ca khám bệnh, ghi nhận triệu chứng, chẩn đoán bệnh án, chỉ định các xét nghiệm/chẩn đoán hình ảnh, xem kết quả cận lâm sàng và kê đơn thuốc điện tử.
 4. **Dược sĩ (Pharmacist):** Quản lý kho thuốc (nhập kho theo lô, theo dõi hạn dùng), duyệt đơn thuốc của bác sĩ, kiểm tra tương tác/tồn kho và xác nhận xuất thuốc cho bệnh nhân.
-5. **Kỹ thuật viên cận lâm sàng (Lab / Imaging Technician):** Tiếp nhận chỉ định cận lâm sàng tại phòng xét nghiệm/chẩn đoán hình ảnh, chuyển trạng thái `DANG_THUC_HIEN` khi bắt đầu thực hiện, nhập kết quả và kết luận.
+5. **Kỹ thuật viên cận lâm sàng (Lab / Imaging Technician):** Tiếp nhận chỉ định cận lâm sàng tại phòng xét nghiệm/chẩn đoán hình ảnh, chuyển trạng thái `DANG_THUC_HIEN` khi bắt đầu thực hiện, nhập kết quả và kết luận
 
 ---
 
