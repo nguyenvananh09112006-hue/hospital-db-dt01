@@ -412,7 +412,7 @@ Từ 22 Use Cases, 15 Quy tắc nghiệp vụ và 10 Yêu cầu phi chức năng
 17. `NhaCungCap` (Nhà cung cấp dược phẩm)
 18. `PhieuNhapKho` (Phiếu nhập kho của UC12; nhà cung cấp, dược sĩ, ngày nhập)
 19. `ChiTietXuatLo` (Bảng nối n-n giữa `ChiTietDonThuoc` và `LoThuoc` – số lượng xuất từ từng lô theo FEFO, xem QĐ01)
-20. `LichTruc` (Ca trực của nhân viên theo ngày và phòng, phục vụ UC06)
+21. `ChiTietPhieuNhap` (Bảng nối n-n giữa `PhieuNhapKho` và `LoThuoc`: số lượng nhập, giá nhập của từng đợt giao; một lô có thể được nhập qua nhiều phiếu – xem câu 5 mục 3.2) (Ca trực của nhân viên theo ngày và phòng, phục vụ UC06)
 
 > Theo quy định học thuật của học phần, ERD và chuẩn hóa do nhóm tự thực hiện; danh sách trên là đầu vào, TV2 có quyền điều chỉnh khi thiết kế.
 
