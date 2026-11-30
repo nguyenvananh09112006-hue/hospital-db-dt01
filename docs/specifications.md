@@ -410,7 +410,7 @@ Từ 22 Use Cases, 15 Quy tắc nghiệp vụ và 10 Yêu cầu phi chức năng
 15. `AuditLog` (Bảng nhật ký kiểm toán chứa cột `data_changes JSONB`)
 16. `VaiTro` (Vai trò người dùng: ADMIN, HANH_CHINH, BAC_SI, DUOC_SI, KTV; ánh xạ sang vai trò CSDL)
 17. `NhaCungCap` (Nhà cung cấp dược phẩm)
-18. `PhieuNhapKho` (Phiếu nhập kho của UC12; một phiếu gồm nhiều `LoThuoc`)
+18. `PhieuNhapKho` (Phiếu nhập kho của UC12; nhà cung cấp, dược sĩ, ngày nhập)
 19. `ChiTietXuatLo` (Bảng nối n-n giữa `ChiTietDonThuoc` và `LoThuoc` – số lượng xuất từ từng lô theo FEFO, xem QĐ01)
 20. `LichTruc` (Ca trực của nhân viên theo ngày và phòng, phục vụ UC06)
 
