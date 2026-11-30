@@ -412,7 +412,8 @@ Từ 22 Use Cases, 15 Quy tắc nghiệp vụ và 10 Yêu cầu phi chức năng
 17. `NhaCungCap` (Nhà cung cấp dược phẩm)
 18. `PhieuNhapKho` (Phiếu nhập kho của UC12; nhà cung cấp, dược sĩ, ngày nhập)
 19. `ChiTietXuatLo` (Bảng nối n-n giữa `ChiTietDonThuoc` và `LoThuoc` – số lượng xuất từ từng lô theo FEFO, xem QĐ01)
-21. `ChiTietPhieuNhap` (Bảng nối n-n giữa `PhieuNhapKho` và `LoThuoc`: số lượng nhập, giá nhập của từng đợt giao; một lô có thể được nhập qua nhiều phiếu – xem câu 5 mục 3.2) (Ca trực của nhân viên theo ngày và phòng, phục vụ UC06)
+20. `LichTruc` (Ca trực của nhân viên theo ngày và phòng, phục vụ UC06)
+21. `ChiTietPhieuNhap` (Bảng nối n-n giữa `PhieuNhapKho` và `LoThuoc`: số lượng nhập, giá nhập của từng đợt giao; một lô có thể được nhập qua nhiều phiếu – xem câu 5 mục 3.2)
 
 > Theo quy định học thuật của học phần, ERD và chuẩn hóa do nhóm tự thực hiện; danh sách trên là đầu vào, TV2 có quyền điều chỉnh khi thiết kế.
 
@@ -460,7 +461,8 @@ Từ 22 Use Cases, 15 Quy tắc nghiệp vụ và 10 Yêu cầu phi chức năng
 | :---: | :---: | :--- |
 | 1.0 | 11/2026 | Bản đầu: 4 tác nhân, 17 use case, 10 quy tắc nghiệp vụ, 15 thực thể. |
 | 1.1 | 25/11/2026 | Giữ nguyên các phần đã đạt; bổ sung/sửa các phần còn thiếu: cập nhật phiên bản công nghệ (mục 1.3); thêm mục tiêu phân quyền (1.2) và mục Phạm vi (1.4); thêm tác nhân Kỹ thuật viên CLS; thêm UC18–UC21; thống nhất trạng thái chỉ định CLS (UC08, UC09) và vòng đời ca khám (UC04, UC05); làm rõ tạm giữ và chống race condition (BR03); bổ sung BR04–BR08; thêm BR11–BR15; thêm sơ đồ use case (2.4), đặc tả chi tiết UC10/UC11 (2.5), vòng đời trạng thái (2.6), ma trận phân quyền (2.7); bổ sung thực thể 16–20 và các quyết định thiết kế QĐ01–QĐ03. |
-| 1.3 | 27/11/2026 | Cập nhật mục 1.3 về PostgreSQL 18, Java 25 LTS, Spring Boot 4.1.x, Hibernate 7.x; thêm sơ đồ use case UML (mục 2.4, `docs/uc-tong-quat.drawio`, `docs/uc-tong-quat.png`); bổ sung các bảng còn thiếu vào ma trận 2.7.2; `hospital_app_user` dùng `NOINHERIT` + `SET LOCAL ROLE`; thêm thực thể 21 `ChiTietPhieuNhap`; cập nhật số đơn vị hành chính ở câu 3 mục 3.2. | | Hợp nhất tài liệu đặc tả toàn diện: Đồng bộ bổ sung UC22 (Đăng nhập hệ thống) và mục 2.8 Các yêu cầu phi chức năng (NFR01–NFR10) từ TV5; chuẩn hóa thuật ngữ vai trò và mã bảng tương thích với Flyway schema V1. |
+| 1.2 | 27/11/2026 | Hợp nhất tài liệu đặc tả toàn diện: Đồng bộ bổ sung UC22 (Đăng nhập hệ thống) và mục 2.8 Các yêu cầu phi chức năng (NFR01–NFR10) từ TV5; chuẩn hóa thuật ngữ vai trò và mã bảng tương thích với Flyway schema V1. |
+| 1.3 | 27/11/2026 | Cập nhật mục 1.3 về PostgreSQL 18, Java 25 LTS, Spring Boot 4.1.x, Hibernate 7.x; thêm sơ đồ use case UML (mục 2.4, `docs/uc-tong-quat.drawio`, `docs/uc-tong-quat.png`); bổ sung các bảng còn thiếu vào ma trận 2.7.2; `hospital_app_user` dùng `NOINHERIT` + `SET LOCAL ROLE`; thêm thực thể 21 `ChiTietPhieuNhap`; cập nhật số đơn vị hành chính ở câu 3 mục 3.2. |
 
 ## PHỤ LỤC: KHAI BÁO SỬ DỤNG CÔNG CỤ AI
 
