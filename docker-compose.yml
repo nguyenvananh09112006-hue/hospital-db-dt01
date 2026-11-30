@@ -12,6 +12,11 @@ services:
     volumes:
       # PostgreSQL 18+: gắn volume vào /var/lib/postgresql (không phải /var/lib/postgresql/data)
       - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-hospital}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres_data:

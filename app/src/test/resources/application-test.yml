@@ -1,0 +1,8 @@
+# Cấu hình kiểm thử tích hợp với Testcontainers + Flyway trên PostgreSQL 18 thật
+spring:
+  flyway:
+    enabled: true
+    locations: filesystem:../database/migrations
+  jpa:
+    hibernate:
+      ddl-auto: validate

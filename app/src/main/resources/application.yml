@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: hospital-management
+
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:hospital}
+    username: ${APP_DB_USER:${POSTGRES_USER:postgres}}
+    password: ${APP_DB_PASSWORD:${POSTGRES_PASSWORD:doi_mat_khau_nay}}
+    driver-class-name: org.postgresql.Driver
+
+  flyway:
+    enabled: true
+    locations: ${FLYWAY_LOCATIONS:filesystem:../database/migrations}
+    baseline-on-migrate: false
+    validate-on-migrate: true
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # NFR10: bắt buộc dùng validate, nghiêm cấm dùng update/create
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: ${SERVER_PORT:8080}
