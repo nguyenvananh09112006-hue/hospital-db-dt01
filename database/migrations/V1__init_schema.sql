@@ -85,9 +85,13 @@ CREATE TABLE lich_hen (
     ca_kham         VARCHAR(20) NOT NULL CHECK (ca_kham IN ('SANG', 'CHIEU', 'TOI')),
     so_thu_tu       INT NOT NULL CHECK (so_thu_tu > 0),
     trang_thai      VARCHAR(20) NOT NULL DEFAULT 'CHO_KHAM' CHECK (trang_thai IN ('CHO_KHAM', 'DANG_KHAM', 'HOAN_THANH', 'DA_HUY')),
-    ly_do_huy       VARCHAR(255),
-    UNIQUE (bac_si_id, ngay_kham, ca_kham)
+        ly_do_huy       VARCHAR(255)
 );
+
+-- BR01: một bác sĩ không có 2 lịch hẹn còn hiệu lực trùng (ngày, ca, số thứ tự); lịch đã hủy không chiếm chỗ
+CREATE UNIQUE INDEX uq_lich_hen_bac_si_khung_gio
+    ON lich_hen (bac_si_id, ngay_kham, ca_kham, so_thu_tu)
+    WHERE trang_thai <> 'DA_HUY';
 
 -- 9. Ca khám ngoại trú
 CREATE TABLE ca_kham (
@@ -167,13 +171,10 @@ CREATE TABLE phieu_nhap_kho (
 CREATE TABLE lo_thuoc (
     lo_thuoc_id     BIGSERIAL PRIMARY KEY,
     thuoc_id        BIGINT NOT NULL REFERENCES thuoc(thuoc_id) ON DELETE RESTRICT,
-    phieu_nhap_id   BIGINT NOT NULL REFERENCES phieu_nhap_kho(phieu_nhap_id) ON DELETE RESTRICT,
     so_lo           VARCHAR(50) NOT NULL,
     ngay_san_xuat   DATE NOT NULL,
     han_su_dung     DATE NOT NULL,
-    gia_nhap        NUMERIC(12,2) NOT NULL CHECK (gia_nhap >= 0),
-    so_luong_nhap   INT NOT NULL CHECK (so_luong_nhap > 0),
-    so_luong_ton    INT NOT NULL CHECK (so_luong_ton >= 0),
+   so_luong_ton    INT NOT NULL DEFAULT 0 CHECK (so_luong_ton >= 0),
     UNIQUE (thuoc_id, so_lo),
     CHECK (han_su_dung > ngay_san_xuat)
 );
@@ -230,6 +231,10 @@ CREATE TABLE hoa_don (
     ly_do_huy       VARCHAR(255),
     CHECK (tong_tien = tien_kham + tien_cls + tien_thuoc - bhyt_chi_tra)
 );
+-- BR14: mỗi ca khám có tối đa một hóa đơn còn hiệu lực (hóa đơn đã hủy không tính)
+CREATE UNIQUE INDEX uq_hoa_don_ca_kham_hieu_luc
+    ON hoa_don (ca_kham_id)
+    WHERE trang_thai <> 'DA_HUY';
 
 -- 20. Nhật ký kiểm toán JSONB (BR06, UC16)
 CREATE TABLE audit_log (
@@ -249,13 +254,13 @@ CREATE TABLE chi_tiet_phieu_nhap (
     phieu_nhap_id BIGINT NOT NULL
         REFERENCES phieu_nhap_kho(phieu_nhap_id)
         ON DELETE RESTRICT,
-    thuoc_id BIGINT NOT NULL
-        REFERENCES thuoc(thuoc_id)
+       lo_thuoc_id BIGINT NOT NULL
+        REFERENCES lo_thuoc(lo_thuoc_id)
         ON DELETE RESTRICT,
     so_luong_nhap INT NOT NULL
         CHECK (so_luong_nhap > 0),
-    don_gia_nhap NUMERIC(12,2) NOT NULL
-        CHECK (don_gia_nhap >= 0),
+    gia_nhap NUMERIC(12,2) NOT NULL
+        CHECK (gia_nhap >= 0),
 
-    UNIQUE (phieu_nhap_id, thuoc_id)
+    UNIQUE (phieu_nhap_id, lo_thuoc_id)
 );
