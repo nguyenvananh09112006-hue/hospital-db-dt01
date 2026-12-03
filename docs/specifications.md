@@ -103,7 +103,7 @@ Trong môi trường bệnh viện và các cơ sở y tế hiện đại, việ
 
 | Mã BR | Tên quy tắc nghiệp vụ | Mô tả đặc tả chi tiết | Giải pháp CSDL đảm bảo |
 | :---: | :--- | :--- | :--- |
-| **BR01** | Tránh trùng lịch khám bác sĩ | Trong cùng một khung giờ của một ngày, một bác sĩ không được phép có $\ge 2$ lịch hẹn khám trùng nhau. | `UNIQUE (bac_si_id, ngay_kham, ca_kham)` hoặc `EXCLUSION CONSTRAINT` trên khoảng thời gian |
+| **BR01** | Tránh trùng lịch khám bác sĩ | Trong cùng một ngày và một ca khám, một bác sĩ không được có $\ge 2$ lịch hẹn còn hiệu lực trùng số thứ tự. Lịch hẹn đã hủy (`DA_HUY`) không chiếm chỗ, nên số thứ tự đó được cấp lại cho bệnh nhân khác (UC20). | Partial unique index `uq_lich_hen_bac_si_khung_gio` trên `lich_hen (bac_si_id, ngay_kham, ca_kham, so_thu_tu) WHERE trang_thai <> 'DA_HUY'` |
 | **BR02** | Ràng buộc luồng ca khám | Bác sĩ chỉ được phép chỉ định cận lâm sàng hoặc kê đơn thuốc khi trạng thái ca khám đang là `DANG_KHAM`. | Ràng buộc `CHECK (trang_thai IN ('CHO_KHAM', 'DANG_KHAM', 'HOAN_THANH', 'DA_HUY'))` và Trigger validate |
 | **BR03** | Chặn kê đơn vượt tồn kho | *(Yêu cầu trọng tâm DT01)* Số lượng thuốc kê trong chi tiết đơn thuốc không được vượt quá số lượng tồn khả dụng trong kho (`so_luong_ton - so_luong_tam_giu`). Nếu vi phạm, hệ thống phải chặn ngay lập tức. Trong đó: `so_luong_ton` = tổng tồn của các lô **còn hạn** của thuốc đó; `so_luong_tam_giu` = tổng số lượng của thuốc đó trong các đơn đang `CHO_XUAT` (tăng khi kê đơn – UC10; giảm khi xuất – UC11, khi sửa giảm hoặc hủy đơn – UC21). Quy tắc phải đúng cả khi **nhiều bác sĩ kê đồng thời** cùng một thuốc. | **Trigger `BEFORE INSERT OR UPDATE`** trên bảng `chi_tiet_don_thuoc` bắn ngoại lệ `RAISE EXCEPTION`. Trước khi tính tồn khả dụng, trigger khóa dòng thuốc bằng `SELECT … FROM thuoc WHERE thuoc_id = NEW.thuoc_id FOR UPDATE` để tuần tự hóa các giao dịch cùng thuốc. Nếu không khóa, ở mức cô lập mặc định READ COMMITTED hai giao dịch có thể cùng đọc một số tồn và cùng vượt qua kiểm tra – đây là lỗi đồng thời nhóm sẽ tái hiện rồi khắc phục. |
 | **BR04** | Kiểm soát hạn dùng thuốc | Thuốc có hạn sử dụng nhỏ hơn ngày hiện tại (`han_su_dung < CURRENT_DATE`) hoặc tồn kho $\le 0$ không được phép xuất hiện để bác sĩ kê đơn hoặc dược sĩ xuất kho. | `CHECK (han_su_dung > ngay_san_xuat)` + View lọc thuốc khả dụng (`WHERE han_su_dung >= CURRENT_DATE AND so_luong_ton > 0`). View chỉ lọc khi hiển thị, nên bổ sung trigger trên bảng phân bổ lô khi xuất (`chi_tiet_xuat_lo`) từ chối lô đã hết hạn hoặc hết tồn. |
@@ -306,7 +306,7 @@ Ký hiệu: **C** = INSERT, **R** = SELECT, **U** = UPDATE; **(v)** = chỉ đ�
 | Bảng | role_admin | role_receptionist | role_doctor | role_pharmacist | role_technician |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `khoa_phong`, `dich_vu_cls` | CRU | R | R | R | R |
-| `thuoc`, `nha_cung_cap` | CRU – | R (`thuoc`) | R | – |
+| `thuoc`, `nha_cung_cap` | CRU | – | R (`thuoc`) | R | – |
 | `nhan_vien` | CRU | R (v) | R (v) | R (v) | R (v) |
 | `vai_tro`, `tai_khoan` | CRU | – | – | – | – |
 | `benh_nhan` | – | CRU | R | R (v) | R (v) |
@@ -328,7 +328,7 @@ Ký hiệu: **C** = INSERT, **R** = SELECT, **U** = UPDATE; **(v)** = chỉ đ�
 | Đối tượng | Mô tả |
 | :--- | :--- |
 | `hospital_admin` | Tài khoản sở hữu schema (`OWNER`), chỉ dùng cho Flyway migration và sao lưu/phục hồi; ứng dụng **không** dùng tài khoản này trực tiếp. |
-| `hospital_app_user` | Tài khoản kết nối chung của ứng dụng Spring Boot (`NOSUPERUSER`, `NOINHERIT`); đầu mỗi giao dịch ứng dụng chạy `SET LOCAL ROLE role_<vai trò>` theo người dùng đăng nhập, nên mỗi lúc chỉ mang quyền của đúng một vai trò., kế thừa các vai trò nghiệp vụ. |
+| `hospital_app_user` | Tài khoản kết nối chung của ứng dụng Spring Boot (`NOSUPERUSER`, `NOINHERIT`); đầu mỗi giao dịch ứng dụng chạy `SET LOCAL ROLE role_<vai trò>` theo người dùng đăng nhập, nên mỗi lúc chỉ mang quyền của đúng một vai trò. Tài khoản được cấp tư cách thành viên của 5 vai trò nghiệp vụ nhưng không tự kế thừa quyền (`NOINHERIT`). |
 | `role_admin`, `role_receptionist`, `role_doctor`, `role_pharmacist`, `role_technician` | Các vai trò nhóm mang quyền theo bảng ma trận phân quyền 2.7.2. |
 | `v_ho_so_benh_an_an_danh` | Cho Dược sĩ, KTV: chỉ hiển thị mã BN, họ tên, năm sinh, giới tính (ẩn CCCD, SĐT, địa chỉ chi tiết). |
 | `v_hang_doi_bac_si` | Cho Bác sĩ: chỉ các ca khám của bác sĩ đang đăng nhập (lọc hàng theo ca khám). |
@@ -366,7 +366,7 @@ Bảng ma trận thể hiện sự ràng buộc giữa 22 Ca sử dụng (Use Ca
 | :---: | :--- | :--- | :--- |
 | **UC01** | Đăng ký hồ sơ BN | **BR08**, **BR15** | Ràng buộc `UNIQUE(cccd)`, format thẻ BHYT và kiểm tra `ngay_sinh <= CURRENT_DATE` |
 | **UC02** | Tra cứu hồ sơ BN | **BR13** | Phân quyền bảo mật qua View ẩn thông tin nhạy cảm (`v_ho_so_benh_an_an_danh`) |
-| **UC03** | Đặt lịch khám & phân phòng | **BR01**, **BR02** | `UNIQUE` tránh trùng lịch hẹn bác sĩ trong cùng khung giờ; ca khám tạo ở `CHO_KHAM` |
+| **UC03** | Đặt lịch khám & phân phòng | **BR01**, **BR02** | Partial unique index trên `lich_hen` chặn trùng (bác sĩ, ngày, ca, số thứ tự) với lịch còn hiệu lực; ca khám tạo ở `CHO_KHAM` |
 | **UC04** | Lập hóa đơn viện phí | **BR07**, **BR14** | Stored Procedure quyết toán tính đúng tiền, Partial index bảo đảm duy nhất 1 hóa đơn hợp lệ |
 | **UC05** | Thu tiền & in biên lai | **BR07**, **BR14** | Trigger cấm sửa/xóa hóa đơn đã `DA_THANH_TOAN`, bảo đảm tính bất biến |
 | **UC06** | Xem hàng đợi khám | **BR12**, **BR13** | View `v_hang_doi_bac_si` chỉ lọc ca khám của bác sĩ đang đăng nhập |
@@ -435,8 +435,7 @@ Từ 22 Use Cases, 15 Quy tắc nghiệp vụ và 10 Yêu cầu phi chức năng
 
 2. **Một bác sĩ / một phòng khám chỉ thuộc một khoa?**
    * **Kết luận:** **CÓ.**
-   * **Giải thích:** Mỗi bác sĩ biên chế vào đúng 1 chuyên khoa chính tại một thời điểm (`khoa_phong_id` là Foreign Key trong bảng `nhan_vien`). Mỗi phòng khám vật lý cũng trực thuộc một khoa chuyên môn xác định (`khoa_phong_id` trong danh mục phòng).
-
+   * **Giải thích:** Mỗi bác sĩ biên chế vào đúng 1 chuyên khoa chính tại một thời điểm (`khoa_phong_id` là Foreign Key trong bảng `nhan_vien`).    * **Giải thích:** Mỗi bác sĩ biên chế vào đúng 1 chuyên khoa chính tại một thời điểm (`khoa_phong_id` là Foreign Key trong bảng `nhan_vien`). Phòng khám không tách thành bảng riêng: tên phòng lưu ở cột `phong_kham` của `lich_truc`, gắn với khoa qua `lich_truc.khoa_phong_id`.
 3. **Địa chỉ bệnh nhân lưu dạng chuỗi hay theo mã tỉnh/xã?**
    * **Kết luận:** **Lưu dạng chuỗi văn bản (`dia_chi VARCHAR(255)` hoặc `TEXT`).**
    * **Giải thích:** Phù hợp với phạm vi đồ án học phần CSDL đại học, tập trung sâu vào nghiệp vụ y khoa cốt lõi (kê đơn, tồn kho, kiểm toán JSONB) thay vì làm phình to mô hình với các bảng danh mục hành chính tỉnh/thành và xã/phường (hiện có 34 tỉnh/thành, không còn cấp huyện).
@@ -463,6 +462,7 @@ Từ 22 Use Cases, 15 Quy tắc nghiệp vụ và 10 Yêu cầu phi chức năng
 | 1.1 | 25/11/2026 | Giữ nguyên các phần đã đạt; bổ sung/sửa các phần còn thiếu: cập nhật phiên bản công nghệ (mục 1.3); thêm mục tiêu phân quyền (1.2) và mục Phạm vi (1.4); thêm tác nhân Kỹ thuật viên CLS; thêm UC18–UC21; thống nhất trạng thái chỉ định CLS (UC08, UC09) và vòng đời ca khám (UC04, UC05); làm rõ tạm giữ và chống race condition (BR03); bổ sung BR04–BR08; thêm BR11–BR15; thêm sơ đồ use case (2.4), đặc tả chi tiết UC10/UC11 (2.5), vòng đời trạng thái (2.6), ma trận phân quyền (2.7); bổ sung thực thể 16–20 và các quyết định thiết kế QĐ01–QĐ03. |
 | 1.2 | 27/11/2026 | Hợp nhất tài liệu đặc tả toàn diện: Đồng bộ bổ sung UC22 (Đăng nhập hệ thống) và mục 2.8 Các yêu cầu phi chức năng (NFR01–NFR10) từ TV5; chuẩn hóa thuật ngữ vai trò và mã bảng tương thích với Flyway schema V1. |
 | 1.3 | 27/11/2026 | Cập nhật mục 1.3 về PostgreSQL 18, Java 25 LTS, Spring Boot 4.1.x, Hibernate 7.x; thêm sơ đồ use case UML (mục 2.4, `docs/uc-tong-quat.drawio`, `docs/uc-tong-quat.png`); bổ sung các bảng còn thiếu vào ma trận 2.7.2; `hospital_app_user` dùng `NOINHERIT` + `SET LOCAL ROLE`; thêm thực thể 21 `ChiTietPhieuNhap`; cập nhật số đơn vị hành chính ở câu 3 mục 3.2. |
+| 1.4 | 03/12/2026 | Cập nhật BR01 và dòng UC03 mục 2.9 theo partial unique index của DDL V1; sửa dòng `thuoc`, `nha_cung_cap` trong ma trận 2.7.2; sửa mô tả `hospital_app_user` (mục 2.7.3); làm rõ phòng khám ở câu 2 mục 3.2; thống nhất tên thực thể `CaKham`. |
 
 ## PHỤ LỤC: KHAI BÁO SỬ DỤNG CÔNG CỤ AI
 
