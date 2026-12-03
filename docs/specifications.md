@@ -66,7 +66,7 @@ Trong môi trường bệnh viện và các cơ sở y tế hiện đại, việ
 2. **Nhân viên hành chính (Receptionist / Cashier):** Tiếp nhận bệnh nhân, tạo mới và cập nhật hồ sơ bệnh nhân, đặt lịch hẹn và phân phòng khám, lập hóa đơn và thu viện phí.
 3. **Bác sĩ (Doctor):** Tiếp nhận ca khám bệnh, ghi nhận triệu chứng, chẩn đoán bệnh án, chỉ định các xét nghiệm/chẩn đoán hình ảnh, xem kết quả cận lâm sàng và kê đơn thuốc điện tử.
 4. **Dược sĩ (Pharmacist):** Quản lý kho thuốc (nhập kho theo lô, theo dõi hạn dùng), duyệt đơn thuốc của bác sĩ, kiểm tra tương tác/tồn kho và xác nhận xuất thuốc cho bệnh nhân.
-5. **Kỹ thuật viên cận lâm sàng (Lab / Imaging Technician):** Tiếp nhận chỉ định cận lâm sàng tại phòng xét nghiệm/chẩn đoán hình ảnh, chuyển trạng thái `DANG_THUC_HIEN` khi bắt đầu thực hiện, nhập kết quả và kết luận
+5. **Kỹ thuật viên cận lâm sàng (Lab / Imaging Technician):** Tiếp nhận chỉ định cận lâm sàng tại phòng xét nghiệm/chẩn đoán hình ảnh, chuyển trạng thái `DANG_THUC_HIEN` khi bắt đầu thực hiện, nhập kết quả và kết luận.
 
 ---
 
@@ -306,7 +306,7 @@ Ký hiệu: **C** = INSERT, **R** = SELECT, **U** = UPDATE; **(v)** = chỉ đ�
 | Bảng | role_admin | role_receptionist | role_doctor | role_pharmacist | role_technician |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `khoa_phong`, `dich_vu_cls` | CRU | R | R | R | R |
-| `thuoc`, `nha_cung_cap` | CRU | – | R (`thuoc`) | R | – |
+| `thuoc`, `nha_cung_cap` | CRU | - | R (v: thuoc) | R | – |
 | `nhan_vien` | CRU | R (v) | R (v) | R (v) | R (v) |
 | `vai_tro`, `tai_khoan` | CRU | – | – | – | – |
 | `benh_nhan` | – | CRU | R | R (v) | R (v) |
@@ -399,7 +399,7 @@ Từ 22 Use Cases, 15 Quy tắc nghiệp vụ và 10 Yêu cầu phi chức năng
 4. `BenhNhan` (Hồ sơ bệnh nhân)
 5. `TheBHYT` (Thực thể yếu phụ thuộc vào `BenhNhan`)
 6. `LichHen` (Lịch hẹn khám của bệnh nhân)
-7. `HoSoKham` / `CaKham` (Hồ sơ từng đợt khám bệnh)
+7. `CaKham` (Hồ sơ từng đợt khám bệnh ngoại trú)` / `CaKham` (Hồ sơ từng đợt khám bệnh)
 8. `DichVuCLS` (Danh mục dịch vụ xét nghiệm, chẩn đoán)
 9. `ChiTietChiDinh` (Bảng nối n-n giữa `CaKham` và `DichVuCLS`; lưu cả trạng thái, kỹ thuật viên thực hiện, kết quả và kết luận CLS)
 10. `Thuoc` (Danh mục biệt dược, hoạt chất)
@@ -435,7 +435,7 @@ Từ 22 Use Cases, 15 Quy tắc nghiệp vụ và 10 Yêu cầu phi chức năng
 
 2. **Một bác sĩ / một phòng khám chỉ thuộc một khoa?**
    * **Kết luận:** **CÓ.**
-   * **Giải thích:** Mỗi bác sĩ biên chế vào đúng 1 chuyên khoa chính tại một thời điểm (`khoa_phong_id` là Foreign Key trong bảng `nhan_vien`).    * **Giải thích:** Mỗi bác sĩ biên chế vào đúng 1 chuyên khoa chính tại một thời điểm (`khoa_phong_id` là Foreign Key trong bảng `nhan_vien`). Phòng khám không tách thành bảng riêng: tên phòng lưu ở cột `phong_kham` của `lich_truc`, gắn với khoa qua `lich_truc.khoa_phong_id`.
+      * **Giải thích:** Mỗi bác sĩ biên chế vào đúng 1 chuyên khoa chính tại một thời điểm (`khoa_phong_id` là Foreign Key trong bảng `nhan_vien`). Phòng khám không tách thành bảng riêng: tên phòng lưu ở cột `phong_kham` của `lich_truc`, gắn với khoa qua `lich_truc.khoa_phong_id`.
 3. **Địa chỉ bệnh nhân lưu dạng chuỗi hay theo mã tỉnh/xã?**
    * **Kết luận:** **Lưu dạng chuỗi văn bản (`dia_chi VARCHAR(255)` hoặc `TEXT`).**
    * **Giải thích:** Phù hợp với phạm vi đồ án học phần CSDL đại học, tập trung sâu vào nghiệp vụ y khoa cốt lõi (kê đơn, tồn kho, kiểm toán JSONB) thay vì làm phình to mô hình với các bảng danh mục hành chính tỉnh/thành và xã/phường (hiện có 34 tỉnh/thành, không còn cấp huyện).
