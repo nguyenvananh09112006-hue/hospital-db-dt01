@@ -435,7 +435,7 @@ Từ 22 Use Cases, 15 Quy tắc nghiệp vụ và 10 Yêu cầu phi chức năng
 
 2. **Một bác sĩ / một phòng khám chỉ thuộc một khoa?**
    * **Kết luận:** **CÓ.**
-  * **Giải thích:** Mỗi bác sĩ biên chế vào đúng 1 chuyên khoa chính tại một thời điểm (`khoa_phong_id` là Foreign Key trong bảng `nhan_vien`). Phòng khám không tách thành bảng riêng: tên phòng lưu ở cột `phong_kham` của `lich_truc`, gắn với khoa qua `lich_truc.khoa_phong_id`.
+   * **Giải thích:** Mỗi bác sĩ biên chế vào đúng 1 chuyên khoa chính tại một thời điểm (`khoa_phong_id` là Foreign Key trong bảng `nhan_vien`). Phòng khám không tách thành bảng riêng: tên phòng lưu ở cột `phong_kham` của `lich_truc`, gắn với khoa qua `lich_truc.khoa_phong_id`.
     
 3. **Địa chỉ bệnh nhân lưu dạng chuỗi hay theo mã tỉnh/xã?**
    * **Kết luận:** **Lưu dạng chuỗi văn bản (`dia_chi VARCHAR(255)` hoặc `TEXT`).**
