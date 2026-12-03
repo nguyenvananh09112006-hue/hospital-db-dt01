@@ -7,8 +7,9 @@
 - **Diễn biến đồng thời:**
   - **T1:** Bác sĩ 1 mở đơn thuốc, hệ thống hiển thị `THUOC_01` còn **5 viên** khả dụng.
   - **T2:** Cùng lúc, Bác sĩ 2 cũng mở đơn thuốc và thấy `THUOC_01` còn **5 viên** khả dụng.
-  - **T3:** Bác sĩ 1 xác nhận lưu đơn thuốc -> Giao dịch 1 được commit, tồn kho khả dụng trừ đi 4 (còn **1 viên**).
-  - **T4:** Ngay sau đó (mili-giây), Bác sĩ 2 xác nhận lưu đơn thuốc.
+  - **T3:** Cả hai bác sĩ đều đã đọc tồn kho khả dụng (**5 viên**) và lần lượt xác nhận lưu đơn thuốc trước khi giao dịch nào được commit (Bác sĩ 1 gửi lưu trước, Bác sĩ 2 gửi lưu ngay sau đó khi giao dịch 1 chưa commit).
+  - **T4:** Giao dịch 1 được **commit**, tồn kho khả dụng trừ đi 4 (còn **1 viên**).
+  - **T5:** Giao dịch 2 tiến hành **commit** (nếu chưa kiểm soát đồng thời thì dẫn đến ghi đè/vượt tồn; nếu có khóa/kiểm tra tồn trước commit thì giao dịch 2 bị chặn do không đủ số lượng khả dụng).
 - **Lỗi xảy ra nếu chưa xử lý đồng thời (Race Condition):**
   - Cả hai giao dịch đều đọc giá trị tồn kho ban đầu là **5 viên** ở mức cô lập mặc định (`READ COMMITTED`) mà không khóa dòng dữ liệu, dẫn đến tổng số lượng kê là **8 viên** (vượt quá tồn kho thực tế).
 - **Hướng khắc phục & Kết quả mong đợi:**
