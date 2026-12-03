@@ -315,7 +315,7 @@ Ký hiệu: **C** = INSERT, **R** = SELECT, **U** = UPDATE; **(v)** = chỉ đ�
 | `ca_kham` | – | CRU (tạo, hủy) | RU (của mình) | R (v) | R (v) |
 | `chi_tiet_chi_dinh` | – | – | CRU (của mình) | – | RU (kết quả, trạng thái) |
 | `don_thuoc`, `chi_tiet_don_thuoc` | – | – | CRU (của mình) | RU (trạng thái xuất) | – |
-| `phieu_nhap_kho`, `chi_tiet_phieu_nhap`, `lo_thuoc` | – | – | R (v: tồn khả dụng) | CRU | – |
+| `phieu_nhap_kho`, `chi_tiet_phieu_nhap`, `lo_thuoc` | – | – | R (v) | CRU | – |
 | `hoa_don` | – | CRU | – | – | – |
 | `audit_log` | R | – | – | – | – |
 | `chi_tiet_xuat_lo` | – | – | – | CR | – |
