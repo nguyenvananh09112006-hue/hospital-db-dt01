@@ -399,7 +399,7 @@ Từ 22 Use Cases, 15 Quy tắc nghiệp vụ và 10 Yêu cầu phi chức năng
 4. `BenhNhan` (Hồ sơ bệnh nhân)
 5. `TheBHYT` (Thực thể yếu phụ thuộc vào `BenhNhan`)
 6. `LichHen` (Lịch hẹn khám của bệnh nhân)
-7. `CaKham` (Hồ sơ từng đợt khám bệnh ngoại trú)` / `CaKham` (Hồ sơ từng đợt khám bệnh)
+7. `CaKham` (Hồ sơ từng đợt khám bệnh ngoại trú)
 8. `DichVuCLS` (Danh mục dịch vụ xét nghiệm, chẩn đoán)
 9. `ChiTietChiDinh` (Bảng nối n-n giữa `CaKham` và `DichVuCLS`; lưu cả trạng thái, kỹ thuật viên thực hiện, kết quả và kết luận CLS)
 10. `Thuoc` (Danh mục biệt dược, hoạt chất)
@@ -435,7 +435,8 @@ Từ 22 Use Cases, 15 Quy tắc nghiệp vụ và 10 Yêu cầu phi chức năng
 
 2. **Một bác sĩ / một phòng khám chỉ thuộc một khoa?**
    * **Kết luận:** **CÓ.**
-      * **Giải thích:** Mỗi bác sĩ biên chế vào đúng 1 chuyên khoa chính tại một thời điểm (`khoa_phong_id` là Foreign Key trong bảng `nhan_vien`). Phòng khám không tách thành bảng riêng: tên phòng lưu ở cột `phong_kham` của `lich_truc`, gắn với khoa qua `lich_truc.khoa_phong_id`.
+  * **Giải thích:** Mỗi bác sĩ biên chế vào đúng 1 chuyên khoa chính tại một thời điểm (`khoa_phong_id` là Foreign Key trong bảng `nhan_vien`). Phòng khám không tách thành bảng riêng: tên phòng lưu ở cột `phong_kham` của `lich_truc`, gắn với khoa qua `lich_truc.khoa_phong_id`.
+    
 3. **Địa chỉ bệnh nhân lưu dạng chuỗi hay theo mã tỉnh/xã?**
    * **Kết luận:** **Lưu dạng chuỗi văn bản (`dia_chi VARCHAR(255)` hoặc `TEXT`).**
    * **Giải thích:** Phù hợp với phạm vi đồ án học phần CSDL đại học, tập trung sâu vào nghiệp vụ y khoa cốt lõi (kê đơn, tồn kho, kiểm toán JSONB) thay vì làm phình to mô hình với các bảng danh mục hành chính tỉnh/thành và xã/phường (hiện có 34 tỉnh/thành, không còn cấp huyện).
