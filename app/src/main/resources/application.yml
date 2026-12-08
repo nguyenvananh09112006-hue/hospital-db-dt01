@@ -15,6 +15,8 @@ spring:
 
   flyway:
     enabled: true
+    user: ${POSTGRES_USER:postgres}
+    password: ${POSTGRES_PASSWORD:doi_mat_khau_nay}
     locations: ${FLYWAY_LOCATIONS:filesystem:../database/migrations}
     baseline-on-migrate: false
     validate-on-migrate: true
@@ -27,6 +29,11 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+app:
+  security:
+    jwt-secret: ${JWT_SECRET:doi_chuoi_bi_mat_nay_toi_thieu_32_ky_tu}
+    jwt-expiration-seconds: ${JWT_EXPIRATION_SECONDS:3600}
 
 server:
   port: ${SERVER_PORT:8080}
