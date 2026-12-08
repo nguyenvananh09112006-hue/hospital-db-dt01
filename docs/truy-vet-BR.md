@@ -1,7 +1,7 @@
 # Truy vết quy tắc nghiệp vụ và yêu cầu chung – DT01
 
 Đề tài DT01 – Hệ thống quản lý bệnh viện. Nhóm 1 – Lớp 75DCHT23.
-Người lập: TV1 – Nguyễn Vân Anh. Cập nhật lần cuối: 08/12/2026.
+Người lập: TV1 – Nguyễn Vân Anh. 
 
 File này trả lời hai câu hỏi:
 
