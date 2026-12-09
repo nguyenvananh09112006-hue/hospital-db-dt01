@@ -2,7 +2,14 @@
 spring:
   flyway:
     enabled: true
+    user:
+    password:
     locations: filesystem:../database/migrations
   jpa:
     hibernate:
       ddl-auto: validate
+
+app:
+  security:
+    jwt-secret: test-jwt-secret-key-for-hospital-dt01-minimum-32-bytes
+    jwt-expiration-seconds: 3600
