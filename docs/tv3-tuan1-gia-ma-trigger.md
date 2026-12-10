@@ -21,7 +21,7 @@ Theo `docs/specifications.md`, trong phạm vi Issue #7, TV3 rà soát UC06–UC
 
 ### Quy tắc nghiệp vụ cần tuân thủ
 - **BR02:** Chỉ chỉ định CLS hoặc kê đơn khi ca khám `DANG_KHAM`.
-- **BR03:** Số lượng kê không vượt `so_luong_ton - so_luong_tam_giu`; khóa dòng thuốc bằng `SELECT ... FOR UPDATE` để tránh kê đồng thời vượt tồn.
+- **BR03:** Số lượng kê không vượt tồn khả dụng = tổng `so_luong_ton` của các lô còn hạn (`han_su_dung > CURRENT_DATE`) trừ tổng `so_luong` trong các đơn `CHO_XUAT` (tính động bằng `fn_ton_kha_dung`, không có cột `so_luong_tam_giu`); khóa dòng thuốc bằng `SELECT ... FOR UPDATE` để tránh kê đồng thời vượt tồn.
 - **BR04:** Không kê/xuất thuốc hết hạn hoặc không còn tồn.
 - **BR05:** Đơn `DA_XUAT` và chi tiết đơn không được sửa/xóa.
 - **BR06:** Sửa đơn/chi tiết đơn và hủy chỉ định CLS phải ghi audit JSONB.
