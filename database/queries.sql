@@ -143,7 +143,6 @@ ORDER BY so_ca_tuan_nay DESC, nv.ho_ten;
 -- =====================================================================
 -- PHẦN TV3 (Q09 – Q12) – Lương Tiến Dũng
 -- =====================================================================
--- (TV3 viết Q09 – Q12 tại đây)
 -- Q09. Mỗi tháng, 5 thuốc nào được kê nhiều nhất (theo tổng số lượng kê)?
 -- Người viết: TV3 – Lương Tiến Dũng | Kỹ thuật: Window function RANK() OVER (PARTITION BY tháng)
 --   Bỏ đơn DA_HUY. RANK cho các thuốc bằng tổng cùng hạng, nên một tháng có thể
