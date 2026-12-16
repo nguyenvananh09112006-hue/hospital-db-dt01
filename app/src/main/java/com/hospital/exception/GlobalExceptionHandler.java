@@ -1,6 +1,7 @@
 package com.hospital.exception;
 
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -19,7 +20,19 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
-	private static final String BR03_PREFIX = "BR03:";
+
+	private record DbErrorRule(String prefix, HttpStatus status) {
+	}
+
+	private record DbErrorMatch(HttpStatus status, String message) {
+	}
+
+	private static final List<DbErrorRule> DB_ERROR_RULES = List.of(
+			new DbErrorRule("BR03:", HttpStatus.CONFLICT),
+			new DbErrorRule("BR05:", HttpStatus.CONFLICT),
+			new DbErrorRule("BR12:", HttpStatus.FORBIDDEN),
+			new DbErrorRule("sp_ke_don:", HttpStatus.BAD_REQUEST)
+	);
 
 	@ExceptionHandler(BusinessException.class)
 	public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
@@ -40,11 +53,11 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler({DataAccessException.class, PersistenceException.class, SQLException.class})
 	public ResponseEntity<ApiResponse<Void>> handleDatabaseException(Exception ex) {
-		Optional<String> br03Message = extractBr03Message(ex);
-		if (br03Message.isPresent()) {
+		Optional<DbErrorMatch> match = extractKnownDatabaseError(ex);
+		if (match.isPresent()) {
 			return ResponseEntity
-					.status(HttpStatus.CONFLICT)
-					.body(ApiResponse.error(br03Message.get()));
+					.status(match.get().status())
+					.body(ApiResponse.error(match.get().message()));
 		}
 		log.error("Lỗi thao tác cơ sở dữ liệu không mong muốn", ex);
 		return ResponseEntity
@@ -54,11 +67,11 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(Exception.class)
 	public ResponseEntity<ApiResponse<Void>> handleUnexpectedException(Exception ex) {
-		Optional<String> br03Message = extractBr03Message(ex);
-		if (br03Message.isPresent()) {
+		Optional<DbErrorMatch> match = extractKnownDatabaseError(ex);
+		if (match.isPresent()) {
 			return ResponseEntity
-					.status(HttpStatus.CONFLICT)
-					.body(ApiResponse.error(br03Message.get()));
+					.status(match.get().status())
+					.body(ApiResponse.error(match.get().message()));
 		}
 		log.error("Lỗi hệ thống nội bộ không mong muốn", ex);
 		return ResponseEntity
@@ -66,14 +79,14 @@ public class GlobalExceptionHandler {
 				.body(ApiResponse.error("Lỗi hệ thống nội bộ"));
 	}
 
-	static Optional<String> extractBr03Message(Throwable ex) {
-		// Ưu tiên tìm trong SQLException gốc của PostgreSQL trước để tránh dính chuỗi câu lệnh SQL bao ngoài
+	private static Optional<DbErrorMatch> extractKnownDatabaseError(Throwable ex) {
+		// Ưu tiên đọc SQLException gốc của PostgreSQL trước để tránh dính chuỗi SQL bao ngoài
 		Throwable current = ex;
 		while (current != null) {
 			if (current instanceof SQLException) {
-				Optional<String> extracted = parseBr03FromMessage(current.getMessage());
-				if (extracted.isPresent()) {
-					return extracted;
+				Optional<DbErrorMatch> matched = matchRule(current.getMessage());
+				if (matched.isPresent()) {
+					return matched;
 				}
 			}
 			current = current.getCause();
@@ -81,29 +94,31 @@ public class GlobalExceptionHandler {
 
 		current = ex;
 		while (current != null) {
-			Optional<String> extracted = parseBr03FromMessage(current.getMessage());
-			if (extracted.isPresent()) {
-				return extracted;
+			Optional<DbErrorMatch> matched = matchRule(current.getMessage());
+			if (matched.isPresent()) {
+				return matched;
 			}
 			current = current.getCause();
 		}
 		return Optional.empty();
 	}
 
-	private static Optional<String> parseBr03FromMessage(String message) {
+	private static Optional<DbErrorMatch> matchRule(String message) {
 		if (message == null) {
 			return Optional.empty();
 		}
-		int idx = message.indexOf(BR03_PREFIX);
-		if (idx < 0) {
-			return Optional.empty();
+		for (DbErrorRule rule : DB_ERROR_RULES) {
+			int idx = message.indexOf(rule.prefix());
+			if (idx >= 0) {
+				String tail = message.substring(idx);
+				int newlineIdx = tail.indexOf('\n');
+				String clean = (newlineIdx >= 0 ? tail.substring(0, newlineIdx) : tail).trim();
+				if (clean.endsWith("]")) {
+					clean = clean.substring(0, clean.length() - 1).trim();
+				}
+				return Optional.of(new DbErrorMatch(rule.status(), clean));
+			}
 		}
-		String tail = message.substring(idx);
-		int newlineIdx = tail.indexOf('\n');
-		String clean = (newlineIdx >= 0 ? tail.substring(0, newlineIdx) : tail).trim();
-		if (clean.endsWith("]")) {
-			clean = clean.substring(0, clean.length() - 1).trim();
-		}
-		return Optional.of(clean);
+		return Optional.empty();
 	}
 }

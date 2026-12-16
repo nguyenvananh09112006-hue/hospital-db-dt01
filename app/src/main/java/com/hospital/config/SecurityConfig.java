@@ -4,6 +4,7 @@ import com.hospital.dto.ApiResponse;
 import com.hospital.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -36,6 +37,8 @@ public class SecurityConfig {
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/api/health", "/api/auth/login").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/don-thuoc").hasRole("BAC_SI")
+						.requestMatchers(HttpMethod.GET, "/api/don-thuoc/*/lich-su").hasRole("ADMIN")
 						.requestMatchers("/api/**").authenticated()
 						.anyRequest().permitAll()
 				)

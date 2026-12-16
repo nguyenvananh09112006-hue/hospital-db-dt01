@@ -30,9 +30,6 @@ public class HospitalJpaTransactionManager extends JpaTransactionManager {
 	@Override
 	protected void doBegin(Object transaction, TransactionDefinition definition) {
 		super.doBegin(transaction, definition);
-		if (definition.isReadOnly()) {
-			return;
-		}
 		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 		if (authentication == null || !(authentication.getPrincipal() instanceof AuthenticatedUser user)) {
 			return;
