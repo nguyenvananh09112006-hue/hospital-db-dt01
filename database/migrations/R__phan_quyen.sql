@@ -74,7 +74,7 @@ DECLARE
         'tai_khoan',
         'lich_truc',
         'thuoc',
-        'nha cung cap',
+        'nha cung cap'
     ];
 BEGIN
     FOREACH tbl IN ARRAY admin_cru_tables LOOP
@@ -135,7 +135,7 @@ DECLARE
     'the_bhyt',
     'lich_hen',
     'lich_truc'
-];
+    ];
     doctor_ru_tables text[] := ARRAY[
         'ca_kham'
     ];
@@ -196,21 +196,21 @@ BEGIN
     END LOOP;
 
     FOREACH tbl IN ARRAY pharma_cr_tables LOOP
-        IF to_regclass(format('public.%I', tbl)) IS NOT NULL THEN
-            IF to_regclass('public.lo_thuoc') IS NOT NULL THEN
-    GRANT SELECT, INSERT, UPDATE ON TABLE public.lo_thuoc TO role_pharmacist;
-END IF;
-IF to_regclass('public.phieu_nhap_kho') IS NOT NULL THEN
-    GRANT SELECT, INSERT, UPDATE ON TABLE public.phieu_nhap_kho TO role_pharmacist;
-END IF;
-IF to_regclass('public.chi_tiet_phieu_nhap') IS NOT NULL THEN
-    GRANT SELECT, INSERT, UPDATE ON TABLE public.chi_tiet_phieu_nhap TO role_pharmacist;
-END IF;
+      IF to_regclass(format('public.%I', tbl)) IS NOT NULL THEN
+        EXECUTE format('GRANT SELECT, INSERT, UPDATE ON TABLE public.%I TO role_pharmacist;', tbl);
+      END IF;
+    END LOOP;
 
     IF to_regclass('public.lo_thuoc') IS NOT NULL THEN
-        GRANT SELECT, INSERT, UPDATE ON TABLE public.lo_thuoc TO role_pharmacist;
+      GRANT SELECT, INSERT, UPDATE ON TABLE public.lo_thuoc TO role_pharmacist;
     END IF;
-END
+    IF to_regclass('public.phieu_nhap_kho') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE ON TABLE public.phieu_nhap_kho TO role_pharmacist;
+    END IF;
+    IF to_regclass('public.chi_tiet_phieu_nhap') IS NOT NULL THEN
+      GRANT SELECT, INSERT, UPDATE ON TABLE public.chi_tiet_phieu_nhap TO role_pharmacist;
+    END IF;
+  END
 $$;
 
 -- 7. Quyen nghiep vu cho role_technician (BR13: khong cap SELECT truc tiep benh_nhan)
@@ -255,6 +255,71 @@ BEGIN
         obj_kind := CASE WHEN fn_rec.prokind = 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END;
         IF fn_rec.proname = 'sp_ke_don' THEN
             EXECUTE format('GRANT EXECUTE ON %s %s TO role_doctor;', obj_kind, fn_rec.sig);
+        ELSE
+            EXECUTE format('GRANT EXECUTE ON %s %s TO role_admin;', obj_kind, fn_rec.sig);
+        END IF;
+    END LOOP;
+END
+$$;
+-- 10. Quyen SELECT tren view phan quyen (Issue #34 / BR13)
+DO $$
+DECLARE
+    v_name text;
+    anon_views text[] := ARRAY[
+        'v_ho_so_benh_nhan_an_danh'
+    ];
+    report_views text[] := ARRAY[
+        'v_don_thuoc_hieu_luc',
+        'v_ke_don_ton_kho',
+        'v_br05_don_da_xuat'
+    ];
+BEGIN
+    FOREACH v_name IN ARRAY anon_views LOOP
+        IF to_regclass(format('public.%I', v_name)) IS NOT NULL THEN
+            EXECUTE format(
+                'GRANT SELECT ON TABLE public.%I TO role_pharmacist, role_technician;',
+                v_name
+            );
+        END IF;
+    END LOOP;
+
+    FOREACH v_name IN ARRAY report_views LOOP
+        IF to_regclass(format('public.%I', v_name)) IS NOT NULL THEN
+            EXECUTE format(
+                'GRANT SELECT ON TABLE public.%I TO role_admin, role_doctor, role_pharmacist;',
+                v_name
+            );
+        END IF;
+    END LOOP;
+END
+$$;
+-- 11. Cap quyen EXECUTE cho ham / thu tuc V3-V6 (an toan theo ten co that)
+DO $$
+DECLARE
+    fn_rec record;
+    obj_kind text;
+BEGIN
+    FOR fn_rec IN
+        SELECT p.oid::regprocedure AS sig, p.proname, p.prokind
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'public'
+          AND p.proname IN ('sp_ke_don', 'fn_lich_su_don', 'sp_lap_hoa_don')
+          AND p.prokind IN ('f', 'p')
+    LOOP
+        obj_kind := CASE WHEN fn_rec.prokind = 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END;
+
+        EXECUTE format('REVOKE EXECUTE ON %s %s FROM PUBLIC;', obj_kind, fn_rec.sig);
+
+        IF fn_rec.proname = 'sp_ke_don' THEN
+            EXECUTE format('GRANT EXECUTE ON %s %s TO role_doctor;', obj_kind, fn_rec.sig);
+        ELSIF fn_rec.proname = 'sp_lap_hoa_don' THEN
+            -- Chi cap cho vai tro quan tri/thu ngan neu co; neu chua co role_cashier thi giu rieng role_admin
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'role_cashier') THEN
+                EXECUTE format('GRANT EXECUTE ON %s %s TO role_cashier, role_admin;', obj_kind, fn_rec.sig);
+            ELSE
+                EXECUTE format('GRANT EXECUTE ON %s %s TO role_admin;', obj_kind, fn_rec.sig);
+            END IF;
         ELSE
             EXECUTE format('GRANT EXECUTE ON %s %s TO role_admin;', obj_kind, fn_rec.sig);
         END IF;
