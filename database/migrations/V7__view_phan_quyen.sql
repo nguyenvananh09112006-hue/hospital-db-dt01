@@ -3,7 +3,7 @@
 -- =============================================================================
 
 CREATE OR REPLACE VIEW public.v_ho_so_benh_nhan_an_danh
-WITH (security_invoker = true) AS
+WITH (security_barrier = true) AS
 SELECT
     bn.benh_nhan_id,
     bn.ma_benh_nhan,

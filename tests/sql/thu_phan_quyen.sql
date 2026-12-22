@@ -90,7 +90,7 @@ BEGIN
 
     PERFORM set_config('role', 'role_pharmacist', true);
     BEGIN
-        EXECUTE 'CALL public.sp_lap_hoa_don(1)';
+        EXECUTE CALL public.sp_lap_hoa_don(1, 1);
     EXCEPTION
         WHEN insufficient_privilege THEN
             v_denied := true;
