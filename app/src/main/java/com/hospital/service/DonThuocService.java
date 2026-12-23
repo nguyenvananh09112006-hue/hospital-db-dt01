@@ -11,11 +11,16 @@ import com.hospital.dto.ChiTietDonThuocResponse;
 import com.hospital.dto.DonThuocResponse;
 import com.hospital.dto.KeDonRequest;
 import com.hospital.dto.LichSuDonThuocItem;
+import com.hospital.dto.SuaDonThuocRequest;
 import com.hospital.dto.ThuocKeItem;
+import com.hospital.dto.XuatKhoResponse;
+import com.hospital.dto.XuatLoResponse;
 import com.hospital.entity.ChiTietDonThuoc;
+import com.hospital.entity.ChiTietXuatLo;
 import com.hospital.entity.DonThuoc;
 import com.hospital.exception.BusinessException;
 import com.hospital.repository.ChiTietDonThuocRepository;
+import com.hospital.repository.ChiTietXuatLoRepository;
 import com.hospital.repository.DonThuocRepository;
 import com.hospital.security.AuthenticatedUser;
 import jakarta.persistence.EntityManager;
@@ -32,6 +37,7 @@ public class DonThuocService {
 
 	private final DonThuocRepository donThuocRepository;
 	private final ChiTietDonThuocRepository chiTietDonThuocRepository;
+	private final ChiTietXuatLoRepository chiTietXuatLoRepository;
 	private final JdbcTemplate jdbcTemplate;
 	private final ObjectMapper objectMapper;
 
@@ -41,11 +47,13 @@ public class DonThuocService {
 	public DonThuocService(
 			DonThuocRepository donThuocRepository,
 			ChiTietDonThuocRepository chiTietDonThuocRepository,
+			ChiTietXuatLoRepository chiTietXuatLoRepository,
 			JdbcTemplate jdbcTemplate,
 			ObjectMapper objectMapper
 	) {
 		this.donThuocRepository = donThuocRepository;
 		this.chiTietDonThuocRepository = chiTietDonThuocRepository;
+		this.chiTietXuatLoRepository = chiTietXuatLoRepository;
 		this.jdbcTemplate = jdbcTemplate;
 		this.objectMapper = objectMapper;
 	}
@@ -79,24 +87,73 @@ public class DonThuocService {
 			throw new BusinessException(HttpStatus.INTERNAL_SERVER_ERROR, "Không tạo được đơn thuốc");
 		}
 
+		return loadDonThuocResponse(donThuocId);
+	}
+
+	@Transactional
+	public DonThuocResponse suaDon(Long donThuocId, SuaDonThuocRequest request, AuthenticatedUser currentUser) {
 		DonThuoc donThuoc = donThuocRepository.findById(donThuocId)
 				.orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn thuốc #" + donThuocId));
 
-		List<ChiTietDonThuocResponse> chiTiet = chiTietDonThuocRepository
-				.findByDonThuocIdWithThuoc(donThuocId)
+		if (!donThuoc.getBacSi().getNhanVienId().equals(currentUser.nhanVienId())) {
+			throw new BusinessException(HttpStatus.FORBIDDEN,
+					"BR12: Bác sĩ chỉ được sửa đơn thuốc do chính mình kê");
+		}
+
+		boolean changed = false;
+		if (request.loiDan() != null) {
+			donThuoc.setLoiDan(request.loiDan());
+			donThuocRepository.saveAndFlush(donThuoc);
+			changed = true;
+		}
+
+		if (request.thuocId() != null && request.soLuongMoi() != null) {
+			List<ChiTietDonThuoc> lines = chiTietDonThuocRepository.findByDonThuocIdWithThuoc(donThuocId);
+			ChiTietDonThuoc target = lines.stream()
+					.filter(ct -> ct.getThuoc().getThuocId().equals(request.thuocId()))
+					.findFirst()
+					.orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND,
+							"Không tìm thấy thuốc #" + request.thuocId() + " trong đơn #" + donThuocId));
+			target.setSoLuong(request.soLuongMoi());
+			chiTietDonThuocRepository.saveAndFlush(target);
+			changed = true;
+		}
+
+		if (!changed) {
+			throw new BusinessException(HttpStatus.BAD_REQUEST, "Cần cung cấp lời dặn mới hoặc (thuocId, soLuongMoi)");
+		}
+
+		return loadDonThuocResponse(donThuocId);
+	}
+
+	@Transactional
+	public XuatKhoResponse xuatKhoFefo(Long donThuocId, AuthenticatedUser currentUser) {
+		Session session = entityManager.unwrap(Session.class);
+		session.doWork(connection -> {
+			try (CallableStatement cs = connection.prepareCall("CALL sp_xuat_kho_fefo(?, ?)")) {
+				cs.setLong(1, donThuocId);
+				cs.setLong(2, currentUser.nhanVienId());
+				cs.execute();
+			}
+		});
+
+		entityManager.clear();
+
+		DonThuoc donThuoc = donThuocRepository.findById(donThuocId)
+				.orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn thuốc #" + donThuocId));
+
+		List<XuatLoResponse> xuatLo = chiTietXuatLoRepository.findByDonThuocIdWithDetails(donThuocId)
 				.stream()
-				.map(this::toChiTietResponse)
+				.map(this::toXuatLoResponse)
 				.toList();
 
-		return new DonThuocResponse(
+		return new XuatKhoResponse(
 				donThuoc.getDonThuocId(),
 				donThuoc.getMaDonThuoc(),
-				donThuoc.getCaKham().getCaKhamId(),
-				donThuoc.getBacSi().getNhanVienId(),
 				donThuoc.getTrangThai(),
-				donThuoc.getLoiDan(),
-				donThuoc.getNgayKe(),
-				chiTiet
+				donThuoc.getDuocSiXuat() != null ? donThuoc.getDuocSiXuat().getNhanVienId() : null,
+				donThuoc.getThoiGianXuat(),
+				xuatLo
 		);
 	}
 
@@ -119,6 +176,28 @@ public class DonThuocService {
 						rs.getString("gia_tri_moi")
 				),
 				donThuocId
+		);
+	}
+
+	private DonThuocResponse loadDonThuocResponse(Long donThuocId) {
+		DonThuoc donThuoc = donThuocRepository.findById(donThuocId)
+				.orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn thuốc #" + donThuocId));
+
+		List<ChiTietDonThuocResponse> chiTiet = chiTietDonThuocRepository
+				.findByDonThuocIdWithThuoc(donThuocId)
+				.stream()
+				.map(this::toChiTietResponse)
+				.toList();
+
+		return new DonThuocResponse(
+				donThuoc.getDonThuocId(),
+				donThuoc.getMaDonThuoc(),
+				donThuoc.getCaKham().getCaKhamId(),
+				donThuoc.getBacSi().getNhanVienId(),
+				donThuoc.getTrangThai(),
+				donThuoc.getLoiDan(),
+				donThuoc.getNgayKe(),
+				chiTiet
 		);
 	}
 
@@ -148,6 +227,17 @@ public class DonThuocService {
 				ct.getLieuDung(),
 				ct.getSoNgayDung(),
 				ct.getCachDung()
+		);
+	}
+
+	private XuatLoResponse toXuatLoResponse(ChiTietXuatLo xl) {
+		return new XuatLoResponse(
+				xl.getChiTietXlId(),
+				xl.getChiTietDonThuoc().getChiTietDtId(),
+				xl.getLoThuoc().getLoThuocId(),
+				xl.getLoThuoc().getSoLo(),
+				xl.getLoThuoc().getHanSuDung(),
+				xl.getSoLuongXuat()
 		);
 	}
 }

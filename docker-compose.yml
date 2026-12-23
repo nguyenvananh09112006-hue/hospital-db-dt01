@@ -2,13 +2,13 @@ services:
   postgres-db:
     image: postgres:18-alpine
     container_name: hospital_postgres
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-hospital}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-doi_mat_khau_nay}
       APP_DB_USER: ${APP_DB_USER:-hospital_app_user}
-      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-doi_mat_khau_nay}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -19,7 +19,79 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-hospital}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+
+  app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: hospital_app
+    restart: unless-stopped
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres-db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-hospital}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-doi_mat_khau_nay}
+      APP_DB_USER: ${APP_DB_USER:-hospital_app_user}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-doi_mat_khau_nay}
+      FLYWAY_LOCATIONS: filesystem:/app/database/migrations
+      SERVER_PORT: 8080
+      JWT_SECRET: ${JWT_SECRET:-doi_chuoi_bi_mat_nay_toi_thieu_32_ky_tu}
+      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-3600}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    volumes:
+      - ./database/migrations:/app/database/migrations:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/health | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  db-seed:
+    image: postgres:18-alpine
+    container_name: hospital_seed
+    restart: "no"
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres-db
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:-hospital}
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-doi_mat_khau_nay}
+    volumes:
+      - ./database/seed:/seed:ro
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        echo "==> Kiểm tra dữ liệu mẫu sau khi Flyway hoàn tất..."
+        KHOA_COUNT=$$(psql -tAc "SELECT COUNT(*) FROM khoa_phong;")
+        BN_COUNT=$$(psql -tAc "SELECT COUNT(*) FROM benh_nhan;")
+        if [ "$$BN_COUNT" -eq 0 ] && [ -f /seed/01_danh_muc.sql ]; then
+          echo "==> Nạp danh mục mẫu: /seed/01_danh_muc.sql"
+          psql -v ON_ERROR_STOP=1 -f /seed/01_danh_muc.sql
+          KHOA_COUNT=$$(psql -tAc "SELECT COUNT(*) FROM khoa_phong;")
+          BN_COUNT=$$(psql -tAc "SELECT COUNT(*) FROM benh_nhan;")
+        else
+          echo "==> Bỏ qua 01_danh_muc.sql (khoa_phong=$$KHOA_COUNT, benh_nhan=$$BN_COUNT)."
+        fi
+        NCC_COUNT=$$(psql -tAc "SELECT COUNT(*) FROM nha_cung_cap;")
+        CA_COUNT=$$(psql -tAc "SELECT COUNT(*) FROM ca_kham;")
+        if [ "$$KHOA_COUNT" -gt 0 ] && [ "$$BN_COUNT" -gt 0 ] && [ "$$NCC_COUNT" -gt 0 ] && [ "$$CA_COUNT" -lt 1000 ] && [ -f /seed/02_giao_dich.sql ]; then
+          echo "==> Nạp dữ liệu giao dịch mẫu (>= 100k ca khám): /seed/02_giao_dich.sql"
+          psql -v ON_ERROR_STOP=1 -f /seed/02_giao_dich.sql
+        else
+          echo "==> Bỏ qua 02_giao_dich.sql (khoa_phong=$$KHOA_COUNT, benh_nhan=$$BN_COUNT, nha_cung_cap=$$NCC_COUNT, ca_kham=$$CA_COUNT)."
+        fi
+        echo "==> Hoàn tất kiểm tra/nạp seed."
 
 volumes:
   postgres_data:
