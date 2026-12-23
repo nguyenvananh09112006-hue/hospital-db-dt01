@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="vi" data-font-scale="normal">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Bệnh Viện Hồng Ngọc — Hệ thống Quản lý Lâm sàng &amp; Dược</title>
+	<meta name="description" content="Bảng điều khiển Hệ thống Quản lý Bệnh Viện Hồng Ngọc kết nối Spring Boot &amp; PostgreSQL: 6 nghiệp vụ cốt lõi, biểu đồ doanh thu BHYT, tồn kho FEFO, kiểm soát BR01/BR03/BR04/BR12/BR14 và nhật ký kiểm toán JSONB." />
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+	<link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+	<a class="skip-link" href="#main-viewport">Chuyển đến nội dung chính</a>
+
+	<div class="app-shell">
+		<!-- Mobile Backdrop -->
+		<div id="mobile-backdrop" class="mobile-backdrop hidden" aria-hidden="true"></div>
+
+		<!-- ==================== SIDEBAR (292px) ==================== -->
+		<aside id="app-sidebar" class="sidebar" aria-label="Thanh điều hướng chính">
+			<div class="sidebar-brand">
+				<div class="brand-lockup">
+					<div class="brand-icon" aria-hidden="true">
+						<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+							<path d="M12 5v14M5 12h14" />
+						</svg>
+					</div>
+					<span class="brand-name">Bệnh Viện Hồng Ngọc</span>
+				</div>
+				<button id="btn-close-drawer" type="button" class="icon-btn lg-hidden" aria-label="Đóng thanh điều hướng">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+						<line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+					</svg>
+				</button>
+			</div>
+
+			<nav class="sidebar-nav" aria-label="Điều hướng phân hệ">
+				<button type="button" class="nav-item is-active" data-nav="overview" aria-current="page">
+					<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" />
+					</svg>
+					<span>Tổng quan &amp; Biểu đồ</span>
+				</button>
+
+				<button type="button" class="nav-item" data-nav="clinical">
+					<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
+					</svg>
+					<span>Lịch hẹn, Khám &amp; Hóa đơn</span>
+				</button>
+
+				<button type="button" class="nav-item" data-nav="prescriptions">
+					<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<rect x="8" y="2" width="8" height="4" rx="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" />
+					</svg>
+					<span>Quản lý đơn thuốc</span>
+				</button>
+
+				<button type="button" class="nav-item" data-nav="inventory">
+					<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M16.5 9.4 7.55 4.24" /><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><polyline points="3.29 7 12 12 20.71 7" /><line x1="12" y1="22" x2="12" y2="12" />
+					</svg>
+					<span>Kho thuốc (FEFO)</span>
+				</button>
+
+				<button type="button" class="nav-item" data-nav="audit">
+					<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><circle cx="12" cy="14" r="3" /><path d="M12 12.5V14l1 1" />
+					</svg>
+					<span>Nhật ký thay đổi</span>
+				</button>
+
+				<button type="button" class="nav-item" data-nav="backend">
+					<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" />
+					</svg>
+					<span>Truy vấn &amp; Phân quyền</span>
+				</button>
+			</nav>
+
+			<div class="sidebar-footer">
+				<div class="sidebar-control-group">
+					<label for="sidebar-role-select" class="sidebar-label">Vai trò phiên PostgreSQL</label>
+					<select id="sidebar-role-select" class="sidebar-select">
+						<option value="admin">Nguyễn Văn Minh · role_admin</option>
+						<option value="bacsi.noi">BS. Trần Thị Lan · role_doctor</option>
+						<option value="duocsi">DS. Đỗ Văn Kiên · role_pharmacist</option>
+						<option value="tiepdon">Bùi Ngọc Anh · role_receptionist</option>
+					</select>
+				</div>
+
+				<div class="sidebar-row">
+					<span class="sidebar-label">Cỡ chữ</span>
+					<div class="seg-group" role="group" aria-label="Chọn cỡ chữ">
+						<button type="button" class="seg-btn is-active" data-font-btn="normal" title="Cỡ chữ chuẩn">A</button>
+						<button type="button" class="seg-btn" data-font-btn="large" title="Cỡ chữ lớn">A+</button>
+						<button type="button" class="seg-btn" data-font-btn="xlarge" title="Cỡ chữ rất lớn">A++</button>
+					</div>
+				</div>
+
+				<div class="sidebar-row-2col">
+					<button id="btn-toggle-theme" type="button" class="btn btn-outline btn-sm flex-1">
+						<svg id="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+							<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+						</svg>
+						<svg id="icon-sun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+							<circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+						</svg>
+						<span id="theme-label">Nền tối</span>
+					</button>
+					<button id="btn-reset-demo" type="button" class="btn btn-outline btn-sm" title="Khôi phục trạng thái mẫu">
+						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+							<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+						</svg>
+						<span>Reset</span>
+					</button>
+				</div>
+
+				<!-- Integrated /break-ui Mode Switcher -->
+				<div class="sidebar-control-group">
+					<span class="sidebar-label-sub">Nguồn dữ liệu hiển thị</span>
+					<div class="seg-group seg-group-4" role="group" aria-label="Chế độ dữ liệu hiển thị">
+						<button type="button" class="seg-btn is-active" data-mode="demo">Demo</button>
+						<button type="button" class="seg-btn" data-mode="real">API thật</button>
+						<button type="button" class="seg-btn" data-mode="worst">Biên</button>
+						<button type="button" class="seg-btn" data-mode="empty">Rỗng</button>
+					</div>
+				</div>
+			</div>
+		</aside>
+
+		<!-- ==================== MAIN COLUMN ==================== -->
+		<div class="main-col">
+			<!-- Sticky SaaS Topbar -->
+			<header class="topbar" role="banner">
+				<div class="topbar-left">
+					<button id="btn-open-drawer" type="button" class="icon-btn lg-hidden" aria-label="Mở thanh điều hướng">
+						<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+							<line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
+						</svg>
+					</button>
+					<div class="breadcrumb">
+						<span class="breadcrumb-root">Hệ thống Bệnh Viện Hồng Ngọc</span>
+						<span class="breadcrumb-sep" aria-hidden="true">/</span>
+						<h1 id="topbar-title" class="breadcrumb-current">Tổng quan &amp; Biểu đồ</h1>
+					</div>
+				</div>
+
+				<div class="topbar-right">
+					<span id="health-pill" class="health-pill" role="status" aria-live="polite">
+						<span class="health-dot" aria-hidden="true"></span>
+						<span id="health-text">Kiểm tra DB...</span>
+					</span>
+
+					<div class="seg-group sm-inline" role="group" aria-label="Chọn cỡ chữ nhanh">
+						<button type="button" class="seg-btn is-active" data-font-btn="normal" title="Cỡ chữ chuẩn">A</button>
+						<button type="button" class="seg-btn" data-font-btn="large" title="Cỡ chữ lớn">A+</button>
+						<button type="button" class="seg-btn" data-font-btn="xlarge" title="Cỡ chữ rất lớn">A++</button>
+					</div>
+
+					<button id="btn-open-login" type="button" class="user-pill" title="Nhấn để đăng nhập JWT thật từ PostgreSQL">
+						<strong id="topbar-user-name">Nguyễn Văn Minh</strong>
+						<span class="user-pill-sep">·</span>
+						<span id="topbar-user-role">role_admin</span>
+						<span id="jwt-live-dot" class="jwt-tag">Demo</span>
+					</button>
+
+					<a href="/swagger-ui.html" target="_blank" rel="noopener" class="btn btn-outline btn-sm xl-inline" title="Mở tài liệu OpenAPI / Swagger UI">
+						Swagger
+					</a>
+
+					<button id="btn-topbar-cta" type="button" class="btn btn-primary btn-sm">
+						Kê đơn thuốc
+					</button>
+				</div>
+			</header>
+
+			<!-- Global Inline Alert -->
+			<div id="global-alert-wrap" class="viewport-pad-top hidden">
+				<div id="global-alert" class="alert-banner alert-danger" role="alert" aria-live="assertive">
+					<div class="alert-content">
+						<div class="alert-head">
+							<strong id="global-alert-title">Thông báo hệ thống</strong>
+							<span id="global-alert-code" class="badge badge-danger hidden"></span>
+						</div>
+						<p id="global-alert-msg"></p>
+					</div>
+					<button id="btn-close-alert" type="button" class="icon-btn" aria-label="Đóng thông báo">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+							<line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+						</svg>
+					</button>
+				</div>
+			</div>
+
+			<!-- Active View Viewport -->
+			<main id="main-viewport" class="viewport">
+				<!-- ==================== VIEW 1: TỔNG QUAN & BIỂU ĐỒ ==================== -->
+				<section id="view-overview" class="view-pane is-active" aria-label="Tổng quan và Biểu đồ">
+					<!-- 4 KPI Cards -->
+					<div id="kpi-grid" class="kpi-grid"></div>
+
+					<!-- Charts Row -->
+					<div class="charts-grid">
+						<!-- Chart 1: Revenue & BHYT + MoM Growth -->
+						<article class="card col-span-8">
+							<div class="card-head-row">
+								<div class="min-w-0">
+									<h2 id="rev-chart-title">Biểu đồ Doanh thu, BHYT &amp; Tăng trưởng theo tháng</h2>
+									<p id="rev-chart-sub" class="card-sub">Nguồn truy vấn Q19 (CTE + Window LAG) · Đơn vị triệu VND và % tăng trưởng MoM</p>
+								</div>
+								<div class="seg-group" role="tablist" aria-label="Chế độ biểu đồ doanh thu">
+									<button type="button" class="seg-btn is-active" data-rev-mode="monthly" aria-selected="true">Theo tháng (Q19)</button>
+									<button type="button" class="seg-btn" data-rev-mode="department" aria-selected="false">Theo khoa (Q18)</button>
+								</div>
+							</div>
+
+							<div class="chart-legend">
+								<span class="legend-item"><span class="swatch swatch-blue"></span>Tổng doanh thu</span>
+								<span class="legend-item"><span class="swatch swatch-sky"></span>BHYT chi trả</span>
+								<span id="legend-mom" class="legend-item"><span class="swatch-line swatch-amber"></span>Tăng trưởng MoM (%)</span>
+							</div>
+
+							<div id="revenue-chart-box" class="chart-box" aria-label="Biểu đồ doanh thu"></div>
+						</article>
+
+						<!-- Chart 2: Stock Alerts (FEFO) -->
+						<article class="card col-span-4">
+							<div class="card-head-row">
+								<div class="min-w-0">
+									<h2>Tồn kho &amp; Cảnh báo FEFO</h2>
+									<p class="card-sub">So sánh tồn khả dụng với ngưỡng cảnh báo</p>
+								</div>
+								<div class="seg-group" role="tablist" aria-label="Lọc tồn kho">
+									<button type="button" class="seg-btn is-active" data-stock-mode="alerts">Cảnh báo</button>
+									<button type="button" class="seg-btn" data-stock-mode="all">Tất cả</button>
+								</div>
+							</div>
+							<div id="stock-chart-box" class="stock-bars-list"></div>
+							<div class="card-foot-link">
+								<button type="button" class="text-link" data-jump="inventory">Mở quản lý kho thuốc FEFO →</button>
+							</div>
+						</article>
+					</div>
+
+					<!-- Bottom Row: Workflow Pipeline Quick Cards + Recent Audit -->
+					<div class="charts-grid mt-6">
+						<article class="card col-span-7">
+							<div class="card-head-row">
+								<div>
+									<h2>6 Nghiệp vụ cốt lõi Spring Boot + PostgreSQL</h2>
+									<p class="card-sub">Chọn nhanh nghiệp vụ để chạy thử trực tiếp qua REST API + JWT</p>
+								</div>
+								<a href="/swagger-ui.html" target="_blank" rel="noopener" class="text-link">OpenAPI Docs →</a>
+							</div>
+							<div class="workflow-grid">
+								<button type="button" class="wf-card" data-jump="clinical">
+									<span class="badge badge-info">BR01</span>
+									<strong>1. Đặt lịch hẹn khám</strong>
+									<span>POST /api/lich-hen · Chặn trùng khung giờ 409</span>
+								</button>
+								<button type="button" class="wf-card" data-jump="clinical">
+									<span class="badge badge-warning">BR02 · BR12</span>
+									<strong>2. Khám bệnh &amp; Chỉ định CLS</strong>
+									<span>bat-dau → chi-dinh → ket-thuc</span>
+								</button>
+								<button type="button" class="wf-card" data-jump="prescriptions">
+									<span class="badge badge-danger">BR03</span>
+									<strong>3. Kê đơn &amp; Sửa đơn thuốc</strong>
+									<span>sp_ke_don · Rollback nếu vượt tồn</span>
+								</button>
+								<button type="button" class="wf-card" data-jump="inventory">
+									<span class="badge badge-warning">BR04</span>
+									<strong>4. Xuất kho theo FEFO</strong>
+									<span>sp_xuat_kho_fefo · Ưu tiên lô hết hạn sớm</span>
+								</button>
+								<button type="button" class="wf-card" data-jump="clinical">
+									<span class="badge badge-success">BR14</span>
+									<strong>5. Lập hóa đơn BHYT &amp; Thu tiền</strong>
+									<span>sp_lap_hoa_don · Khóa sửa sau thanh toán</span>
+								</button>
+								<button type="button" class="wf-card" data-jump="audit">
+									<span class="badge badge-neutral">UC16 · BR13</span>
+									<strong>6. Nhật ký kiểm toán JSONB</strong>
+									<span>fn_lich_su_don · Chỉ cấp quyền role_admin</span>
+								</button>
+							</div>
+						</article>
+
+						<article class="card col-span-5">
+							<div class="card-head-row">
+								<div>
+									<h2>Nhật ký sửa đổi gần đây</h2>
+									<p class="card-sub">Trigger BR06 tự động ghi nhận old/new JSONB</p>
+								</div>
+								<button type="button" class="text-link" data-jump="audit">Xem toàn bộ →</button>
+							</div>
+							<div id="overview-audit-list" class="audit-mini-list"></div>
+						</article>
+					</div>
+				</section>
+
+				<!-- ==================== VIEW 2: LỊCH HẸN, KHÁM & HÓA ĐƠN ==================== -->
+				<section id="view-clinical" class="view-pane" hidden aria-label="Lịch hẹn, Khám bệnh và Hóa đơn">
+					<div class="two-col-grid">
+						<!-- Đặt lịch hẹn -->
+						<article class="card">
+							<div class="card-head-row">
+								<div>
+									<h2>1. Đặt lịch hẹn khám (BR01)</h2>
+									<p class="card-sub">Gọi <code>POST /api/lich-hen</code> · Tự tạo ca khám <code>CHO_KHAM</code>, chặn trùng khung giờ (409).</p>
+								</div>
+								<span class="badge badge-info">role_receptionist</span>
+							</div>
+							<form id="form-dat-lich" class="form-grid" novalidate>
+								<div class="field">
+									<label for="lh-bn">ID Bệnh nhân *</label>
+									<input id="lh-bn" type="number" min="1" value="1" required />
+								</div>
+								<div class="field">
+									<label for="lh-bs">ID Bác sĩ *</label>
+									<input id="lh-bs" type="number" min="1" value="2" required />
+								</div>
+								<div class="field">
+									<label for="lh-khoa">ID Khoa/Phòng *</label>
+									<input id="lh-khoa" type="number" min="1" value="2" required />
+								</div>
+								<div class="field">
+									<label for="lh-ngay">Ngày khám *</label>
+									<input id="lh-ngay" type="date" required />
+								</div>
+								<div class="field">
+									<label for="lh-ca">Ca khám *</label>
+									<select id="lh-ca">
+										<option value="SANG">Sáng (SANG)</option>
+										<option value="CHIEU">Chiều (CHIEU)</option>
+										<option value="TOI">Tối (TOI)</option>
+									</select>
+								</div>
+								<div class="field">
+									<label for="lh-stt">Số thứ tự *</label>
+									<input id="lh-stt" type="number" min="1" value="1" required />
+								</div>
+								<div class="field">
+									<label for="lh-tien">Tiền khám (VNĐ)</label>
+									<input id="lh-tien" type="number" min="0" step="1000" value="150000" />
+								</div>
+								<div class="field field-check">
+									<label class="check-row">
+										<input id="lh-tao-ck" type="checkbox" checked />
+										<span>Tạo ca khám đi kèm</span>
+									</label>
+								</div>
+								<div class="form-foot full-span">
+									<button type="submit" class="btn btn-primary">Đặt lịch hẹn</button>
+									<button type="button" id="btn-load-lich-hen" class="btn btn-outline">Tải lịch hẹn ngày này</button>
+								</div>
+							</form>
+							<div id="fb-dat-lich" class="inline-fb hidden" role="status"></div>
+						</article>
+
+						<!-- Lập hóa đơn BHYT & Thanh toán -->
+						<article class="card">
+							<div class="card-head-row">
+								<div>
+									<h2>5. Lập hóa đơn BHYT &amp; Thanh toán (BR14)</h2>
+									<p class="card-sub">Gọi <code>sp_lap_hoa_don</code> tự tính BHYT qua <code>fn_tinh_vien_phi</code>.</p>
+								</div>
+								<span class="badge badge-info">role_receptionist</span>
+							</div>
+							<form id="form-lap-hd" class="inline-form" novalidate>
+								<div class="field flex-1">
+									<label for="hd-ck-id">ID Ca khám (<code>HOAN_THANH</code>) *</label>
+									<input id="hd-ck-id" type="number" min="1" placeholder="Nhập ID ca khám (VD: 101)" required />
+								</div>
+								<button type="submit" class="btn btn-primary">Lập hóa đơn</button>
+							</form>
+
+							<div id="invoice-box" class="invoice-panel hidden">
+								<div class="invoice-top">
+									<div class="min-w-0">
+										<div id="inv-code" class="invoice-code tabular-nums">—</div>
+										<div id="inv-sub" class="card-sub">Ca khám #—</div>
+									</div>
+									<span id="inv-badge" class="badge badge-warning">CHO_THANH_TOAN</span>
+								</div>
+								<dl class="invoice-lines tabular-nums">
+									<div><dt>Tiền khám</dt><dd id="inv-kham">0 ₫</dd></div>
+									<div><dt>Tiền cận lâm sàng (CLS)</dt><dd id="inv-cls">0 ₫</dd></div>
+									<div><dt>Tiền thuốc</dt><dd id="inv-thuoc">0 ₫</dd></div>
+									<div class="line-bhyt"><dt>BHYT chi trả</dt><dd id="inv-bhyt">-0 ₫</dd></div>
+									<div class="line-total"><dt>Bệnh nhân thanh toán</dt><dd id="inv-tong">0 ₫</dd></div>
+								</dl>
+								<div class="form-foot mt-4">
+									<button id="btn-pay-hd" type="button" class="btn btn-success">Xác nhận thanh toán</button>
+									<span class="card-sub">Khóa sửa/xóa sau thanh toán (BR14)</span>
+								</div>
+							</div>
+							<div id="fb-hoa-don" class="inline-fb hidden" role="status"></div>
+						</article>
+					</div>
+
+					<!-- Ca khám & Chỉ định CLS -->
+					<article class="card mt-6">
+						<div class="card-head-row">
+							<div>
+								<h2>2. Quy trình Khám bệnh &amp; Chỉ định CLS (BR02 · BR12)</h2>
+								<p class="card-sub">Bác sĩ chỉ thao tác trên ca khám được phân công: <code>CHO_KHAM → DANG_KHAM → HOAN_THANH</code>.</p>
+							</div>
+							<span class="badge badge-warning">role_doctor</span>
+						</div>
+
+						<div class="three-col-grid">
+							<form id="form-bat-dau" class="step-box" novalidate>
+								<h3>Bước 2.1 · Bắt đầu khám</h3>
+								<div class="field">
+									<label for="ck-active-id">ID Ca khám *</label>
+									<input id="ck-active-id" type="number" min="1" placeholder="VD: 1" required />
+								</div>
+								<div class="field">
+									<label for="ck-tc">Triệu chứng</label>
+									<input id="ck-tc" type="text" placeholder="Sốt 38.5°C, ho khan" />
+								</div>
+								<div class="field">
+									<label for="ck-cd-sb">Chẩn đoán sơ bộ</label>
+									<input id="ck-cd-sb" type="text" placeholder="Viêm đường hô hấp trên" />
+								</div>
+								<button type="submit" class="btn btn-primary btn-sm">Bắt đầu khám</button>
+							</form>
+
+							<form id="form-cls" class="step-box" novalidate>
+								<h3>Bước 2.2 · Chỉ định CLS</h3>
+								<div class="field">
+									<label for="cls-dv-id">ID Dịch vụ CLS *</label>
+									<input id="cls-dv-id" type="number" min="1" value="1" required />
+								</div>
+								<div class="field">
+									<label for="cls-sl">Số lượng</label>
+									<input id="cls-sl" type="number" min="1" value="1" />
+								</div>
+								<button type="submit" class="btn btn-outline btn-sm">Thêm chỉ định CLS</button>
+							</form>
+
+							<form id="form-ket-thuc" class="step-box" novalidate>
+								<h3>Bước 2.3 · Kết thúc ca khám</h3>
+								<div class="field">
+									<label for="ck-cd-cuoi">Chẩn đoán xác định *</label>
+									<input id="ck-cd-cuoi" type="text" placeholder="Viêm họng cấp" required />
+								</div>
+								<div class="field">
+									<label for="ck-hdt">Hướng điều trị</label>
+									<input id="ck-hdt" type="text" placeholder="Uống thuốc theo đơn, tái khám 5 ngày" />
+								</div>
+								<button type="submit" class="btn btn-success btn-sm">Hoàn thành ca khám</button>
+							</form>
+						</div>
+						<div id="fb-ca-kham" class="inline-fb hidden" role="status"></div>
+					</article>
+
+					<!-- Bảng Lịch hẹn -->
+					<article class="card mt-6">
+						<div class="card-head-row">
+							<div>
+								<h2>Danh sách lịch hẹn khám</h2>
+								<p class="card-sub">Dữ liệu từ <code>GET /api/lich-hen?ngay=...</code> hoặc dữ liệu mẫu theo chế độ đang chọn</p>
+							</div>
+							<div class="inline-actions">
+								<input id="filter-lh-date" type="date" aria-label="Ngày lọc lịch hẹn" />
+								<button id="btn-filter-lh" type="button" class="btn btn-outline btn-sm">Tải lịch hẹn</button>
+							</div>
+						</div>
+						<div class="table-wrap">
+							<table class="data-table">
+								<thead>
+									<tr>
+										<th>ID</th>
+										<th>Bệnh nhân</th>
+										<th class="num">ID Bác sĩ</th>
+										<th class="num">ID Khoa</th>
+										<th>Ngày khám</th>
+										<th>Ca</th>
+										<th class="num">STT</th>
+										<th>Trạng thái</th>
+									</tr>
+								</thead>
+								<tbody id="tbody-lich-hen"></tbody>
+							</table>
+						</div>
+					</article>
+				</section>
+
+				<!-- ==================== VIEW 3: QUẢN LÝ ĐƠN THUỐC ==================== -->
+				<section id="view-prescriptions" class="view-pane" hidden aria-label="Quản lý đơn thuốc">
+					<div class="two-col-grid">
+						<!-- Kê đơn nhanh kiểu Bệnh Viện Hồng Ngọc -->
+						<article class="card">
+							<div class="card-head-row">
+								<div>
+									<h2>3. Kê đơn thuốc điện tử (<code>sp_ke_don</code> · BR03)</h2>
+									<p class="card-sub">Chọn nhanh liều dùng &amp; số lượng, thêm nhiều thuốc vào giỏ đơn trước khi gọi PostgreSQL.</p>
+								</div>
+								<span class="badge badge-warning">role_doctor</span>
+							</div>
+
+							<form id="form-ke-don" class="stack-md" novalidate>
+								<div class="form-grid">
+									<div class="field">
+										<label for="rx-ck-id">ID Ca khám (<code>DANG_KHAM</code>) *</label>
+										<input id="rx-ck-id" type="number" min="1" value="1" required />
+									</div>
+									<div class="field">
+										<label for="rx-thuoc-id">Chọn thuốc / ID Thuốc *</label>
+										<input id="rx-thuoc-id" type="number" min="1" value="1" required />
+									</div>
+								</div>
+
+								<div class="form-grid">
+									<div class="field">
+										<label for="rx-qty">Số lượng *</label>
+										<input id="rx-qty" type="number" min="1" value="5" required />
+										<div class="preset-strip" aria-label="Chọn nhanh số lượng">
+											<button type="button" class="preset-chip" data-fill-target="rx-qty" data-fill-val="2">2</button>
+											<button type="button" class="preset-chip" data-fill-target="rx-qty" data-fill-val="5">5</button>
+											<button type="button" class="preset-chip" data-fill-target="rx-qty" data-fill-val="10">10</button>
+											<button type="button" class="preset-chip" data-fill-target="rx-qty" data-fill-val="15">15</button>
+											<button type="button" class="preset-chip" data-fill-target="rx-qty" data-fill-val="99999" title="Điền nhanh số lượng lớn để trình diễn lỗi BR03">Thử BR03 (99999)</button>
+										</div>
+									</div>
+									<div class="field">
+										<label for="rx-days">Số ngày dùng *</label>
+										<input id="rx-days" type="number" min="1" value="5" required />
+										<div class="preset-strip" aria-label="Chọn nhanh số ngày">
+											<button type="button" class="preset-chip" data-fill-target="rx-days" data-fill-val="3">3 ngày</button>
+											<button type="button" class="preset-chip" data-fill-target="rx-days" data-fill-val="5">5 ngày</button>
+											<button type="button" class="preset-chip" data-fill-target="rx-days" data-fill-val="7">7 ngày</button>
+										</div>
+									</div>
+								</div>
+
+								<div class="field">
+									<label for="rx-dosage">Liều dùng *</label>
+									<input id="rx-dosage" type="text" value="1 viên x 2 lần/ngày" required />
+									<div class="preset-strip">
+										<button type="button" class="preset-chip" data-fill-target="rx-dosage" data-fill-val="1 viên x 2 lần/ngày">1 viên x 2 lần/ngày</button>
+										<button type="button" class="preset-chip" data-fill-target="rx-dosage" data-fill-val="1 viên x 3 lần/ngày">1 viên x 3 lần/ngày</button>
+										<button type="button" class="preset-chip" data-fill-target="rx-dosage" data-fill-val="Sáng 1 - Tối 1">Sáng 1 - Tối 1</button>
+									</div>
+								</div>
+
+								<div class="field">
+									<label for="rx-usage">Cách dùng *</label>
+									<input id="rx-usage" type="text" value="Uống sau ăn" required />
+									<div class="preset-strip">
+										<button type="button" class="preset-chip" data-fill-target="rx-usage" data-fill-val="Uống sau ăn">Uống sau ăn</button>
+										<button type="button" class="preset-chip" data-fill-target="rx-usage" data-fill-val="Uống trước ăn 30 phút">Trước ăn 30p</button>
+										<button type="button" class="preset-chip" data-fill-target="rx-usage" data-fill-val="Uống khi sốt > 38.5°C">Khi sốt &gt; 38.5°C</button>
+									</div>
+								</div>
+
+								<div class="field">
+									<label for="rx-note">Lời dặn của bác sĩ</label>
+									<input id="rx-note" type="text" value="Uống đủ nước, tái khám khi có dấu hiệu bất thường." />
+								</div>
+
+								<div class="draft-box">
+									<div class="card-head-row-tight">
+										<strong class="text-sm">Giỏ thuốc trong đơn (<span id="draft-count">0</span>)</strong>
+										<button id="btn-add-draft" type="button" class="btn btn-outline btn-sm">+ Thêm vào đơn</button>
+									</div>
+									<div id="draft-list" class="draft-list"></div>
+								</div>
+
+								<div class="form-foot">
+									<button type="submit" class="btn btn-primary">Gửi đơn thuốc (sp_ke_don)</button>
+								</div>
+							</form>
+							<div id="fb-ke-don" class="inline-fb hidden" role="status"></div>
+						</article>
+
+						<!-- Sửa đơn thuốc & Xuất kho nhanh -->
+						<div class="stack-lg">
+							<article class="card">
+								<div class="card-head-row">
+									<div>
+										<h2>Sửa đơn thuốc trước khi xuất (Ghi Audit BR06)</h2>
+										<p class="card-sub">Gọi <code>PATCH /api/don-thuoc/{id}</code> · Trigger tự động lưu diff vào <code>audit_log</code>.</p>
+									</div>
+									<span class="badge badge-warning">role_doctor</span>
+								</div>
+								<form id="form-sua-don" class="form-grid" novalidate>
+									<div class="field">
+										<label for="edit-rx-id">ID Đơn thuốc *</label>
+										<input id="edit-rx-id" type="number" min="1" placeholder="VD: 1" required />
+									</div>
+									<div class="field">
+										<label for="edit-rx-thuoc">ID Thuốc đổi SL</label>
+										<input id="edit-rx-thuoc" type="number" min="1" placeholder="Tùy chọn" />
+									</div>
+									<div class="field">
+										<label for="edit-rx-sl">Số lượng mới</label>
+										<input id="edit-rx-sl" type="number" min="1" placeholder="Tùy chọn" />
+									</div>
+									<div class="field">
+										<label for="edit-rx-note">Lời dặn mới</label>
+										<input id="edit-rx-note" type="text" placeholder="Uống sáng và tối sau ăn" />
+									</div>
+									<div class="form-foot full-span">
+										<button type="submit" class="btn btn-outline">Cập nhật đơn thuốc</button>
+									</div>
+								</form>
+								<div id="fb-sua-don" class="inline-fb hidden" role="status"></div>
+							</article>
+
+							<article class="card">
+								<div class="card-head-row">
+									<div>
+										<h2>Danh sách đơn thuốc phiên hiện tại</h2>
+										<p class="card-sub">Nhấn Xuất kho FEFO (Dược sĩ) hoặc Xem Audit (Quản trị)</p>
+									</div>
+									<div class="seg-group" role="group" aria-label="Lọc trạng thái đơn">
+										<button type="button" class="seg-btn is-active" data-rx-filter="ALL">Tất cả</button>
+										<button type="button" class="seg-btn" data-rx-filter="CHO_XUAT">Chờ xuất</button>
+										<button type="button" class="seg-btn" data-rx-filter="DA_XUAT">Đã xuất</button>
+									</div>
+								</div>
+								<div id="rx-cards-list" class="rx-list"></div>
+							</article>
+						</div>
+					</div>
+				</section>
+
+				<!-- ==================== VIEW 4: KHO THUỐC (FEFO) ==================== -->
+				<section id="view-inventory" class="view-pane" hidden aria-label="Kho thuốc FEFO">
+					<article class="card">
+						<div class="card-head-row">
+							<div>
+								<h2>4. Xuất kho thuốc theo FEFO (<code>sp_xuat_kho_fefo</code> · BR04)</h2>
+								<p class="card-sub">Tự động chọn lô thuốc chưa hết hạn có hạn dùng sớm nhất, trừ tồn kho nguyên tử và chuyển trạng thái <code>DA_XUAT</code>.</p>
+							</div>
+							<span class="badge badge-info">role_pharmacist</span>
+						</div>
+						<form id="form-xuat-kho" class="inline-form" novalidate>
+							<div class="field flex-1">
+								<label for="xk-don-id">ID Đơn thuốc <code>CHO_XUAT</code> *</label>
+								<input id="xk-don-id" type="number" min="1" placeholder="Nhập ID đơn thuốc cần xuất kho (VD: 1)" required />
+							</div>
+							<button type="submit" class="btn btn-primary">Xuất kho FEFO</button>
+						</form>
+						<div id="fb-xuat-kho" class="inline-fb hidden" role="status"></div>
+					</article>
+
+					<article class="card mt-6">
+						<div class="card-head-row">
+							<div>
+								<h2>Chi tiết lô thuốc đã xuất &amp; Giám sát tồn kho FEFO</h2>
+								<p class="card-sub">Lọc nhanh theo trạng thái tồn kho, hạn sử dụng ≤ 30 ngày và lô đã hết hạn</p>
+							</div>
+							<div class="inline-actions">
+								<input id="inv-search" type="search" placeholder="Tìm thuốc hoặc số lô..." aria-label="Tìm thuốc hoặc số lô" />
+								<div class="seg-group" role="group" aria-label="Lọc kho thuốc">
+									<button type="button" class="seg-btn is-active" data-inv-filter="ALL">Tất cả</button>
+									<button type="button" class="seg-btn" data-inv-filter="LOW">Dưới ngưỡng</button>
+									<button type="button" class="seg-btn" data-inv-filter="EXPIRING">Sắp hết hạn</button>
+								</div>
+							</div>
+						</div>
+						<div class="table-wrap">
+							<table class="data-table">
+								<thead>
+									<tr>
+										<th>Mã / Tên thuốc</th>
+										<th>Số lô FEFO</th>
+										<th>Hạn sử dụng</th>
+										<th class="num">Tồn khả dụng / Xuất</th>
+										<th class="num">Ngưỡng CB</th>
+										<th>Trạng thái</th>
+									</tr>
+								</thead>
+								<tbody id="tbody-inventory"></tbody>
+							</table>
+						</div>
+					</article>
+				</section>
+
+				<!-- ==================== VIEW 5: NHẬT KÝ THAY ĐỔI (AUDIT) ==================== -->
+				<section id="view-audit" class="view-pane" hidden aria-label="Nhật ký kiểm toán">
+					<!-- 403 BR13 Forbidden Card (hiển thị khi vai trò khác ADMIN ở chế độ Demo hoặc bị 403 thật) -->
+					<article id="audit-forbidden-card" class="card forbidden-card hidden">
+						<div class="forbidden-inner">
+							<div class="forbidden-icon" aria-hidden="true">
+								<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+									<rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+								</svg>
+							</div>
+							<div>
+								<p class="text-danger-bold">HTTP 403 Forbidden · BR13 RBAC Enforcement</p>
+								<h2 class="mt-1">Truy cập bảng <code>audit_log</code> bị từ chối đối với <span id="forbidden-role-name">role_doctor</span></h2>
+								<p id="forbidden-msg" class="card-sub mt-2">Chỉ Quản trị viên (role_admin) mới có quyền gọi fn_lich_su_don và đọc audit_log theo ma trận phân quyền BR13.</p>
+								<div class="form-foot mt-4">
+									<button id="btn-switch-admin" type="button" class="btn btn-primary btn-sm">Chuyển sang Quản trị viên (role_admin)</button>
+									<span class="card-sub"><code>GRANT EXECUTE ON FUNCTION fn_lich_su_don TO role_admin</code></span>
+								</div>
+							</div>
+						</div>
+					</article>
+
+					<!-- Audit Trail Main Card -->
+					<article id="audit-main-card" class="card">
+						<div class="card-head-row">
+							<div>
+								<h2>6. Nhật ký Kiểm toán thay đổi (<code>audit_log</code> · <code>fn_lich_su_don</code>)</h2>
+								<p class="card-sub">Mỗi thao tác UPDATE/DELETE ghi nhận đồng thời giá trị cũ, giá trị mới và người sửa theo <code>app.current_user_id</code> (BR06).</p>
+							</div>
+							<span class="badge badge-neutral">role_admin</span>
+						</div>
+
+						<div class="audit-toolbar">
+							<form id="form-audit-query" class="inline-form flex-1" novalidate>
+								<div class="field flex-1">
+									<label for="audit-don-id">Tra cứu API thật theo ID Đơn thuốc</label>
+									<input id="audit-don-id" type="number" min="1" placeholder="Nhập ID đơn thuốc (VD: 1)" required />
+								</div>
+								<button type="submit" class="btn btn-primary">Gọi fn_lich_su_don</button>
+							</form>
+							<div class="field audit-search-wrap">
+								<label for="audit-search">Lọc nhanh kết quả</label>
+								<input id="audit-search" type="search" placeholder="Tìm người sửa, trường (so_luong, loi_dan)..." />
+							</div>
+						</div>
+						<div id="fb-audit" class="inline-fb hidden" role="status"></div>
+
+						<div id="audit-entries" class="audit-entries mt-5"></div>
+					</article>
+				</section>
+
+				<!-- ==================== VIEW 6: TRUY VẤN & PHÂN QUYỀN ==================== -->
+				<section id="view-backend" class="view-pane" hidden aria-label="Truy vấn và Phân quyền">
+					<!-- Section 1: Role Switcher + Real JWT Login -->
+					<article class="card">
+						<div class="card-head-row">
+							<div>
+								<h2>Đăng nhập JWT &amp; Phân quyền 5 Vai trò (<code>POST /api/auth/login</code>)</h2>
+								<p class="card-sub">Chọn vai trò để chuyển phiên Demo hoặc nhấn <strong>Đăng nhập JWT thật</strong> để gọi trực tiếp PostgreSQL với <code>SET LOCAL ROLE</code>.</p>
+							</div>
+							<div class="inline-actions">
+								<span id="backend-role-indicator" class="text-primary-bold">Phiên hiện tại: role_admin</span>
+								<button id="btn-backend-login" type="button" class="btn btn-primary btn-sm">Đăng nhập JWT thật</button>
+							</div>
+						</div>
+
+						<div id="role-cards-grid" class="role-cards-grid"></div>
+					</article>
+
+					<!-- Section 2: SQL Query Showcase (Q18, Q19, Q13, Q14, Q12, Q06) -->
+					<article class="card mt-6">
+						<div class="card-head-row">
+							<div>
+								<h2>Trình xem Truy vấn Nghiệp vụ PostgreSQL (<code>database/queries.sql</code>)</h2>
+								<p class="card-sub">Chọn câu truy vấn tiêu biểu để xem mã SQL và bảng kết quả minh họa khi trình bày đồ án</p>
+							</div>
+							<button id="btn-run-sql" type="button" class="btn btn-primary btn-sm">Chạy <span id="sql-btn-code">Q18</span></button>
+						</div>
+
+						<div id="sql-chip-strip" class="sql-chip-strip"></div>
+
+						<div class="two-col-grid mt-5">
+							<div class="min-w-0">
+								<h3 id="sql-query-title">Q18. Doanh thu theo Khoa phòng</h3>
+								<p id="sql-query-meta" class="card-sub mt-1"></p>
+								<pre id="sql-code-pre" class="sql-pre"></pre>
+							</div>
+							<div class="min-w-0">
+								<div class="card-head-row-tight mb-2">
+									<span class="card-sub">Kết quả: <strong id="sql-row-count" class="tabular-nums">0 dòng</strong></span>
+									<span id="sql-exec-ms" class="card-sub tabular-nums">12 ms</span>
+								</div>
+								<div class="table-wrap">
+									<table class="data-table">
+										<thead id="sql-res-head"></thead>
+										<tbody id="sql-res-body"></tbody>
+									</table>
+								</div>
+							</div>
+						</div>
+					</article>
+
+					<!-- Section 3: Live API Trace Inspector (Upgrade!) -->
+					<article class="card mt-6">
+						<div class="card-head-row">
+							<div>
+								<h2>Nhật ký gọi REST API trực tiếp (Live API Trace)</h2>
+								<p class="card-sub">Ghi lại từng request thật gửi tới Spring Boot (HTTP Status 200/201/403/409, thời gian phản hồi &amp; JSON trả về)</p>
+							</div>
+							<button id="btn-clear-traces" type="button" class="btn btn-outline btn-sm">Xóa trace</button>
+						</div>
+						<div id="api-trace-list" class="trace-list"></div>
+					</article>
+				</section>
+			</main>
+		</div>
+	</div>
+
+	<!-- ==================== REAL JWT LOGIN MODAL ==================== -->
+	<div id="login-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
+		<div class="modal-card">
+			<div class="card-head-row-tight mb-4">
+				<div>
+					<h2 id="login-title">Đăng nhập JWT (PostgreSQL)</h2>
+					<p class="card-sub">Gọi <code>POST /api/auth/login</code> để lấy Bearer token thật và bật chế độ <strong>API thật</strong>.</p>
+				</div>
+				<button id="btn-close-login" type="button" class="icon-btn" aria-label="Đóng hộp thoại">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+						<line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+					</svg>
+				</button>
+			</div>
+
+			<form id="form-login" class="stack-md" novalidate>
+				<div class="field">
+					<label for="login-user">Tên đăng nhập *</label>
+					<input id="login-user" type="text" autocomplete="username" placeholder="VD: admin, bacsi.noi, duocsi, tiepdon" required />
+				</div>
+				<div class="field">
+					<label for="login-pass">Mật khẩu *</label>
+					<input id="login-pass" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required />
+				</div>
+				<p class="card-sub">Tài khoản mẫu (<code>01_danh_muc.sql</code>): <code>admin</code>, <code>bacsi.noi</code>, <code>duocsi</code>, <code>tiepdon</code>, <code>thungan</code> · Mật khẩu: <code>BenhVien@123</code></p>
+				<div id="fb-login" class="inline-fb hidden" role="alert"></div>
+				<div class="form-foot">
+					<button type="submit" class="btn btn-primary">Đăng nhập</button>
+					<button id="btn-logout-jwt" type="button" class="btn btn-outline hidden">Đăng xuất JWT</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<script src="/js/app.js" defer></script>
+</body>
+</html>

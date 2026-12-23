@@ -28,10 +28,18 @@ public class GlobalExceptionHandler {
 	}
 
 	private static final List<DbErrorRule> DB_ERROR_RULES = List.of(
+			new DbErrorRule("BR01:", HttpStatus.CONFLICT),
+			new DbErrorRule("BR02:", HttpStatus.CONFLICT),
 			new DbErrorRule("BR03:", HttpStatus.CONFLICT),
+			new DbErrorRule("BR04:", HttpStatus.CONFLICT),
 			new DbErrorRule("BR05:", HttpStatus.CONFLICT),
+			new DbErrorRule("BR07:", HttpStatus.CONFLICT),
+			new DbErrorRule("BR09:", HttpStatus.CONFLICT),
+			new DbErrorRule("BR11:", HttpStatus.CONFLICT),
+			new DbErrorRule("BR14:", HttpStatus.CONFLICT),
 			new DbErrorRule("BR12:", HttpStatus.FORBIDDEN),
-			new DbErrorRule("sp_ke_don:", HttpStatus.BAD_REQUEST)
+			new DbErrorRule("sp_ke_don:", HttpStatus.BAD_REQUEST),
+			new DbErrorRule("sp_xuat_kho_fefo:", HttpStatus.BAD_REQUEST)
 	);
 
 	@ExceptionHandler(BusinessException.class)
@@ -83,8 +91,8 @@ public class GlobalExceptionHandler {
 		// Ưu tiên đọc SQLException gốc của PostgreSQL trước để tránh dính chuỗi SQL bao ngoài
 		Throwable current = ex;
 		while (current != null) {
-			if (current instanceof SQLException) {
-				Optional<DbErrorMatch> matched = matchRule(current.getMessage());
+			if (current instanceof SQLException sqlEx) {
+				Optional<DbErrorMatch> matched = matchRule(sqlEx.getMessage(), sqlEx.getSQLState());
 				if (matched.isPresent()) {
 					return matched;
 				}
@@ -94,7 +102,7 @@ public class GlobalExceptionHandler {
 
 		current = ex;
 		while (current != null) {
-			Optional<DbErrorMatch> matched = matchRule(current.getMessage());
+			Optional<DbErrorMatch> matched = matchRule(current.getMessage(), null);
 			if (matched.isPresent()) {
 				return matched;
 			}
@@ -103,9 +111,33 @@ public class GlobalExceptionHandler {
 		return Optional.empty();
 	}
 
-	private static Optional<DbErrorMatch> matchRule(String message) {
+	private static Optional<DbErrorMatch> matchRule(String message, String sqlState) {
 		if (message == null) {
 			return Optional.empty();
+		}
+		if (message.contains("uq_lich_hen_bac_si_khung_gio")) {
+			return Optional.of(new DbErrorMatch(
+					HttpStatus.CONFLICT,
+					"BR01: Bác sĩ đã có lịch hẹn trùng ngày, ca khám và số thứ tự"
+			));
+		}
+		if (message.contains("uq_hoa_don_ca_kham_hieu_luc")) {
+			return Optional.of(new DbErrorMatch(
+					HttpStatus.CONFLICT,
+					"BR14: Ca khám đã có hóa đơn còn hiệu lực"
+			));
+		}
+		if (message.contains("uq_don_thuoc_ca_kham_hieu_luc")) {
+			return Optional.of(new DbErrorMatch(
+					HttpStatus.CONFLICT,
+					"Ca khám đã có đơn thuốc chưa hủy"
+			));
+		}
+		if ("23505".equals(sqlState) && message.contains("chi_tiet_chi_dinh_ca_kham_id_dich_vu_cls_id_key")) {
+			return Optional.of(new DbErrorMatch(
+					HttpStatus.CONFLICT,
+					"Dịch vụ cận lâm sàng này đã được chỉ định trong ca khám"
+			));
 		}
 		for (DbErrorRule rule : DB_ERROR_RULES) {
 			int idx = message.indexOf(rule.prefix());

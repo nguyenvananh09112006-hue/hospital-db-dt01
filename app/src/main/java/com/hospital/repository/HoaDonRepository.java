@@ -11,4 +11,6 @@ public interface HoaDonRepository extends JpaRepository<HoaDon, Long> {
 	Optional<HoaDon> findByMaHoaDon(String maHoaDon);
 
 	List<HoaDon> findByCaKhamCaKhamId(Long caKhamId);
+
+	Optional<HoaDon> findFirstByCaKhamCaKhamIdAndTrangThaiNotOrderByHoaDonIdDesc(Long caKhamId, String trangThai);
 }
