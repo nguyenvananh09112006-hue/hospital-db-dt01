@@ -8,13 +8,7 @@
 --   3. BR06 (3 trigger  – V4  ): trg_audit_don_thuoc, trg_audit_chi_tiet_don_thuoc,
 --                                trg_audit_chi_tiet_chi_dinh (audit_log JSONB tự động)
 --   4. BR14 (1 trigger  – V5  ): trg_br14_bao_ve_hoa_don (bất biến hóa đơn DA_THANH_TOAN / DA_HUY)
---
--- 9 trigger ĐÃ ĐƯỢC GỠ & THAY THẾ ở V8_1__toi_uu_thay_the_trigger.sql:
---   - BR15 (1): trg_br15_ngay_sinh         -> CHECK "chk_BR15_ngay_sinh" (constraints_and_rls.sql)
---   - BR12 (4): trg_br12_* (4 bảng)        -> Row-Level Security / POLICY (constraints_and_rls.sql)
---   - BR02 (2): trg_br02_don_thuoc/chi_dinh -> sp_ke_don + sp_tao_chi_dinh (procedures.sql)
---   - BR09 (1): trg_br09_chi_dinh          -> CHECK "chk_BR09_ly_do_huy" + sp_huy_chi_dinh (procedures.sql)
---   - BR04 (1): trg_br04_xuat_lo           -> sp_xuat_kho_fefo + CHECK so_luong_ton >= 0 (V1)
+
 -- =============================================================================
 
 -- =============================================================================
