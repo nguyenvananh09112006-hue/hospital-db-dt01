@@ -249,12 +249,23 @@ BEGIN
         FROM pg_proc p
         JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE n.nspname = 'public'
-          AND p.proname IN ('sp_ke_don', 'fn_lich_su_don')
+          AND p.proname IN (
+              'sp_ke_don',
+              'sp_tao_chi_dinh',
+              'sp_huy_chi_dinh',
+              'fn_lich_su_don',
+              'fn_bac_si_dang_nhap'
+          )
           AND p.prokind IN ('f', 'p')
     LOOP
         obj_kind := CASE WHEN fn_rec.prokind = 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END;
-        IF fn_rec.proname = 'sp_ke_don' THEN
+        IF fn_rec.proname IN ('sp_ke_don', 'sp_tao_chi_dinh', 'sp_huy_chi_dinh') THEN
             EXECUTE format('GRANT EXECUTE ON %s %s TO role_doctor;', obj_kind, fn_rec.sig);
+        ELSIF fn_rec.proname = 'fn_bac_si_dang_nhap' THEN
+            EXECUTE format(
+                'GRANT EXECUTE ON %s %s TO role_admin, role_receptionist, role_doctor, role_pharmacist, role_technician;',
+                obj_kind, fn_rec.sig
+            );
         ELSE
             EXECUTE format('GRANT EXECUTE ON %s %s TO role_admin;', obj_kind, fn_rec.sig);
         END IF;
