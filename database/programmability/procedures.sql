@@ -1,6 +1,6 @@
 -- =============================================================================
 -- database/programmability/procedures.sql
--- Tổng hợp tách riêng toàn bộ 3 Thủ tục lưu trữ (Stored Procedures) của DT01
+-- Tổng hợp tách riêng toàn bộ 5 Thủ tục lưu trữ (Stored Procedures) của DT01
 --
 -- Lưu ý Flyway:
 --   - Các file phiên bản trong database/migrations/ (V1 → V8) vẫn là nguồn chạy
@@ -356,3 +356,124 @@ END;
 $$;
 
 REVOKE EXECUTE ON PROCEDURE sp_xuat_kho_fefo(BIGINT, BIGINT) FROM PUBLIC;
+
+-- -----------------------------------------------------------------------------
+-- 4. sp_tao_chi_dinh (Nguồn: V8_1__toi_uu_thay_the_trigger.sql – TV1, BR02/BR12)
+--    Tạo chỉ định CLS khi ca khám DANG_KHAM và đúng bác sĩ phụ trách (thay trg_br02_chi_dinh).
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE public.sp_tao_chi_dinh(
+    p_ca_kham_id       BIGINT,
+    p_bac_si_id        BIGINT,
+    p_dich_vu_cls_id   BIGINT,
+    p_so_luong         INT DEFAULT 1,
+    INOUT p_chi_tiet_cd_id BIGINT DEFAULT NULL
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_trang_thai VARCHAR(20);
+    v_bac_si_ca  BIGINT;
+    v_don_gia    NUMERIC(12,2);
+    v_active     BOOLEAN;
+BEGIN
+    IF p_so_luong IS NULL OR p_so_luong <= 0 THEN
+        RAISE EXCEPTION 'sp_tao_chi_dinh: số lượng phải lớn hơn 0';
+    END IF;
+
+    SELECT trang_thai, bac_si_id
+      INTO v_trang_thai, v_bac_si_ca
+      FROM ca_kham
+     WHERE ca_kham_id = p_ca_kham_id
+     FOR SHARE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'sp_tao_chi_dinh: không tìm thấy ca khám %', p_ca_kham_id;
+    END IF;
+
+    IF v_trang_thai <> 'DANG_KHAM' THEN
+        RAISE EXCEPTION 'BR02: Ca khám % đang ở trạng thái %, chỉ được chỉ định CLS khi DANG_KHAM',
+            p_ca_kham_id, v_trang_thai
+            USING ERRCODE = 'check_violation';
+    END IF;
+
+    IF v_bac_si_ca IS DISTINCT FROM p_bac_si_id THEN
+        RAISE EXCEPTION 'BR12: Bác sĩ % không phụ trách ca khám %', p_bac_si_id, p_ca_kham_id
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    SELECT don_gia, is_active
+      INTO v_don_gia, v_active
+      FROM dich_vu_cls
+     WHERE dich_vu_cls_id = p_dich_vu_cls_id;
+
+    IF NOT FOUND OR NOT v_active THEN
+        RAISE EXCEPTION 'sp_tao_chi_dinh: dịch vụ CLS % không tồn tại hoặc đã ngừng sử dụng', p_dich_vu_cls_id;
+    END IF;
+
+    INSERT INTO chi_tiet_chi_dinh (ca_kham_id, dich_vu_cls_id, so_luong, don_gia, trang_thai)
+    VALUES (p_ca_kham_id, p_dich_vu_cls_id, p_so_luong, v_don_gia, 'CHO_THUC_HIEN')
+    RETURNING chi_tiet_cd_id INTO p_chi_tiet_cd_id;
+END;
+$$;
+
+COMMENT ON PROCEDURE public.sp_tao_chi_dinh(BIGINT, BIGINT, BIGINT, INT, BIGINT) IS
+    'BR02/BR12: Tạo chỉ định CLS khi ca khám DANG_KHAM và đúng bác sĩ phụ trách (thay trg_br02_chi_dinh).';
+
+REVOKE EXECUTE ON PROCEDURE public.sp_tao_chi_dinh(BIGINT, BIGINT, BIGINT, INT, BIGINT) FROM PUBLIC;
+
+-- -----------------------------------------------------------------------------
+-- 5. sp_huy_chi_dinh (Nguồn: V8_1__toi_uu_thay_the_trigger.sql – TV1, BR09/BR12)
+--    Hủy chỉ định CLS khi còn CHO_THUC_HIEN và bắt buộc lý do hủy (thay trg_br09_chi_dinh).
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE PROCEDURE public.sp_huy_chi_dinh(
+    p_chi_tiet_cd_id BIGINT,
+    p_bac_si_id      BIGINT,
+    p_ly_do_huy      VARCHAR(255)
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+    v_trang_thai VARCHAR(20);
+    v_bac_si_ca  BIGINT;
+BEGIN
+    IF p_ly_do_huy IS NULL OR BTRIM(p_ly_do_huy) = '' THEN
+        RAISE EXCEPTION 'BR09: Lý do hủy chỉ định không được để trống'
+            USING ERRCODE = 'check_violation';
+    END IF;
+
+    SELECT cd.trang_thai, ck.bac_si_id
+      INTO v_trang_thai, v_bac_si_ca
+      FROM chi_tiet_chi_dinh cd
+      JOIN ca_kham ck ON ck.ca_kham_id = cd.ca_kham_id
+     WHERE cd.chi_tiet_cd_id = p_chi_tiet_cd_id
+     FOR UPDATE OF cd;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'sp_huy_chi_dinh: không tìm thấy chỉ định %', p_chi_tiet_cd_id;
+    END IF;
+
+    IF v_bac_si_ca IS DISTINCT FROM p_bac_si_id THEN
+        RAISE EXCEPTION 'BR12: Bác sĩ % không phụ trách ca khám của chỉ định %', p_bac_si_id, p_chi_tiet_cd_id
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    IF v_trang_thai <> 'CHO_THUC_HIEN' THEN
+        RAISE EXCEPTION 'BR09: Không được hủy chỉ định đang ở trạng thái % (chỉ hủy khi CHO_THUC_HIEN)', v_trang_thai
+            USING ERRCODE = 'check_violation';
+    END IF;
+
+    UPDATE chi_tiet_chi_dinh
+       SET trang_thai = 'DA_HUY',
+           ly_do_huy  = BTRIM(p_ly_do_huy)
+     WHERE chi_tiet_cd_id = p_chi_tiet_cd_id;
+END;
+$$;
+
+COMMENT ON PROCEDURE public.sp_huy_chi_dinh(BIGINT, BIGINT, VARCHAR) IS
+    'BR09/BR12: Hủy chỉ định CLS khi còn CHO_THUC_HIEN và bắt buộc lý do hủy (thay trg_br09_chi_dinh).';
+
+REVOKE EXECUTE ON PROCEDURE public.sp_huy_chi_dinh(BIGINT, BIGINT, VARCHAR) FROM PUBLIC;

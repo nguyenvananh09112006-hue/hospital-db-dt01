@@ -1,23 +1,20 @@
 -- =============================================================================
 -- database/programmability/triggers.sql
--- Tổng hợp tách riêng toàn bộ 16 Trigger (và 10 hàm trigger) phủ 9 quy tắc BR
+-- Tổng hợp tách riêng 7 Trigger cốt lõi (5 hàm trigger) sau tối ưu V8_1
 --
--- Danh mục quy tắc nghiệp vụ (BR):
---   1. BR03 (V3   – TV3): trg_chan_ke_vuot_ton
---   2. BR05 (V3_1 – TV1): trg_br05_don_thuoc, trg_br05_chi_tiet_don_thuoc
---   3. BR06 (V4   – TV3): trg_audit_don_thuoc, trg_audit_chi_tiet_don_thuoc, trg_audit_chi_tiet_chi_dinh
---   4. BR14 (V5   – TV2): trg_br14_bao_ve_hoa_don
---   5. BR15 (V5   – TV2): trg_br15_ngay_sinh
---   6. BR02 (V6   – TV3): trg_br02_don_thuoc, trg_br02_chi_dinh
---   7. BR09 (V6   – TV3): trg_br09_chi_dinh
---   8. BR12 (V6   – TV3): trg_br12_ca_kham, trg_br12_don_thuoc, trg_br12_chi_dinh, trg_br12_chi_tiet_don_thuoc
---   9. BR04/BR11 (V6 – TV3): trg_br04_xuat_lo
+-- Danh mục 7 trigger ĐƯỢC GIỮ LẠI (bắt buộc ở tầng trigger, không thay bằng CHECK/RLS):
+--   1. BR03 (1 trigger  – V3  ): trg_chan_ke_vuot_ton (tồn khả dụng đa bảng + FOR UPDATE)
+--   2. BR05 (2 trigger  – V3_1): trg_br05_don_thuoc, trg_br05_chi_tiet_don_thuoc (bất biến đơn DA_XUAT)
+--   3. BR06 (3 trigger  – V4  ): trg_audit_don_thuoc, trg_audit_chi_tiet_don_thuoc,
+--                                trg_audit_chi_tiet_chi_dinh (audit_log JSONB tự động)
+--   4. BR14 (1 trigger  – V5  ): trg_br14_bao_ve_hoa_don (bất biến hóa đơn DA_THANH_TOAN / DA_HUY)
 --
--- Lưu ý Flyway:
---   - Các file phiên bản trong database/migrations/ (V1 → V8) vẫn là nguồn chạy
---     tự động của Flyway/Spring Boot.
---   - File này tách riêng nhóm Trigger để thuận tiện tra cứu, kiểm thử và chấm bài.
---   - Phụ thuộc: V1 và functions.sql (fn_ton_kha_dung, fn_bac_si_dang_nhap).
+-- 9 trigger ĐÃ ĐƯỢC GỠ & THAY THẾ ở V8_1__toi_uu_thay_the_trigger.sql:
+--   - BR15 (1): trg_br15_ngay_sinh         -> CHECK "chk_BR15_ngay_sinh" (constraints_and_rls.sql)
+--   - BR12 (4): trg_br12_* (4 bảng)        -> Row-Level Security / POLICY (constraints_and_rls.sql)
+--   - BR02 (2): trg_br02_don_thuoc/chi_dinh -> sp_ke_don + sp_tao_chi_dinh (procedures.sql)
+--   - BR09 (1): trg_br09_chi_dinh          -> CHECK "chk_BR09_ly_do_huy" + sp_huy_chi_dinh (procedures.sql)
+--   - BR04 (1): trg_br04_xuat_lo           -> sp_xuat_kho_fefo + CHECK so_luong_ton >= 0 (V1)
 -- =============================================================================
 
 -- =============================================================================
@@ -206,7 +203,7 @@ CREATE TRIGGER trg_audit_chi_tiet_chi_dinh
     FOR EACH ROW EXECUTE FUNCTION fn_ghi_audit('chi_tiet_cd_id');
 
 -- =============================================================================
--- 4. BR14 – Bảo vệ hóa đơn (Nguồn: V5__hoa_don_va_rang_buoc.sql – TV2)
+-- 4. BR14 – Bảo vệ bất biến hóa đơn (Nguồn: V5__hoa_don_va_rang_buoc.sql – TV2)
 -- =============================================================================
 CREATE OR REPLACE FUNCTION fn_kiem_tra_br14_hoa_don()
 RETURNS TRIGGER
@@ -324,198 +321,3 @@ CREATE TRIGGER trg_br14_bao_ve_hoa_don
 
 COMMENT ON TRIGGER trg_br14_bao_ve_hoa_don ON hoa_don IS
     'BR14: Bao ve hoa don da thanh toan va hoa don da huy; bat buoc ly do huy.';
-
--- =============================================================================
--- 5. BR15 – Ngày sinh không được ở tương lai (Nguồn: V5__hoa_don_va_rang_buoc.sql – TV2)
--- =============================================================================
-CREATE OR REPLACE FUNCTION fn_kiem_tra_br15_ngay_sinh()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $$
-BEGIN
-    IF NEW.ngay_sinh > CURRENT_DATE THEN
-        RAISE EXCEPTION
-            'BR15: Ngay sinh khong duoc o tuong lai';
-    END IF;
-
-    RETURN NEW;
-END;
-$$;
-
-DROP TRIGGER IF EXISTS trg_br15_ngay_sinh ON benh_nhan;
-CREATE TRIGGER trg_br15_ngay_sinh
-    BEFORE INSERT OR UPDATE OF ngay_sinh ON benh_nhan
-    FOR EACH ROW
-    EXECUTE FUNCTION fn_kiem_tra_br15_ngay_sinh();
-
-COMMENT ON TRIGGER trg_br15_ngay_sinh ON benh_nhan IS
-    'BR15: Ngay sinh khong duoc lon hon ngay hien tai.';
-
--- =============================================================================
--- 6. BR02 – Chỉ kê đơn / chỉ định CLS khi ca khám DANG_KHAM (Nguồn: V6 – TV3)
--- =============================================================================
-CREATE OR REPLACE FUNCTION fn_br02_ca_kham_dang_kham()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-    v_tt VARCHAR(20);
-BEGIN
-    SELECT trang_thai INTO v_tt FROM ca_kham WHERE ca_kham_id = NEW.ca_kham_id;
-    IF v_tt IS DISTINCT FROM 'DANG_KHAM' THEN
-        RAISE EXCEPTION 'BR02: Ca khám % đang ở trạng thái %, chỉ được kê đơn/chỉ định khi DANG_KHAM',
-            NEW.ca_kham_id, COALESCE(v_tt, 'không tồn tại')
-            USING ERRCODE = 'check_violation';
-    END IF;
-    RETURN NEW;
-END;
-$$;
-
-DROP TRIGGER IF EXISTS trg_br02_don_thuoc ON don_thuoc;
-CREATE TRIGGER trg_br02_don_thuoc
-    BEFORE INSERT ON don_thuoc
-    FOR EACH ROW EXECUTE FUNCTION fn_br02_ca_kham_dang_kham();
-
-DROP TRIGGER IF EXISTS trg_br02_chi_dinh ON chi_tiet_chi_dinh;
-CREATE TRIGGER trg_br02_chi_dinh
-    BEFORE INSERT ON chi_tiet_chi_dinh
-    FOR EACH ROW EXECUTE FUNCTION fn_br02_ca_kham_dang_kham();
-
--- =============================================================================
--- 7. BR09 – Chỉ hủy / xóa chỉ định CLS khi còn CHO_THUC_HIEN (Nguồn: V6 – TV3)
--- =============================================================================
-CREATE OR REPLACE FUNCTION fn_br09_huy_chi_dinh()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $$
-BEGIN
-    IF OLD.trang_thai <> 'CHO_THUC_HIEN' THEN
-        IF TG_OP = 'DELETE' THEN
-            RAISE EXCEPTION 'BR09: Không được xóa chỉ định đang ở trạng thái % (chỉ xóa khi CHO_THUC_HIEN)', OLD.trang_thai
-                USING ERRCODE = 'check_violation';
-        ELSIF NEW.trang_thai = 'DA_HUY' THEN
-            RAISE EXCEPTION 'BR09: Không được hủy chỉ định đang ở trạng thái % (chỉ hủy khi CHO_THUC_HIEN)', OLD.trang_thai
-                USING ERRCODE = 'check_violation';
-        END IF;
-    END IF;
-    IF TG_OP = 'DELETE' THEN
-        RETURN OLD;
-    END IF;
-    RETURN NEW;
-END;
-$$;
-
-DROP TRIGGER IF EXISTS trg_br09_chi_dinh ON chi_tiet_chi_dinh;
-CREATE TRIGGER trg_br09_chi_dinh
-    BEFORE UPDATE OF trang_thai OR DELETE ON chi_tiet_chi_dinh
-    FOR EACH ROW EXECUTE FUNCTION fn_br09_huy_chi_dinh();
-
--- =============================================================================
--- 8. BR12 – Bác sĩ chỉ thao tác dữ liệu ca khám của chính mình (Nguồn: V6 – TV3)
--- =============================================================================
-CREATE OR REPLACE FUNCTION fn_br12_chu_ca_kham()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-    v_me    BIGINT := fn_bac_si_dang_nhap();
-    v_row   JSONB;
-    v_ca    BIGINT;
-    v_chu   BIGINT;
-BEGIN
-    IF v_me IS NULL THEN
-        RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
-    END IF;
-
-    FOR i IN 1..2 LOOP
-        IF i = 1 THEN
-            IF TG_OP = 'INSERT' THEN CONTINUE; END IF;
-            v_row := to_jsonb(OLD);
-        ELSE
-            IF TG_OP = 'DELETE' THEN CONTINUE; END IF;
-            v_row := to_jsonb(NEW);
-        END IF;
-
-        IF TG_TABLE_NAME = 'ca_kham' THEN
-            v_chu := (v_row->>'bac_si_id')::BIGINT;
-        ELSE
-            IF TG_TABLE_NAME = 'chi_tiet_don_thuoc' THEN
-                SELECT ca_kham_id INTO v_ca FROM don_thuoc
-                WHERE don_thuoc_id = (v_row->>'don_thuoc_id')::BIGINT;
-            ELSE
-                v_ca := (v_row->>'ca_kham_id')::BIGINT;
-            END IF;
-            SELECT bac_si_id INTO v_chu FROM ca_kham WHERE ca_kham_id = v_ca;
-        END IF;
-
-        IF v_chu IS DISTINCT FROM v_me THEN
-            RAISE EXCEPTION 'BR12: Bác sĩ % không được thao tác (%) trên dữ liệu của ca khám do bác sĩ % phụ trách',
-                v_me, TG_OP, COALESCE(v_chu::TEXT, '?')
-                USING ERRCODE = 'insufficient_privilege';
-        END IF;
-    END LOOP;
-
-    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
-END;
-$$;
-
-DROP TRIGGER IF EXISTS trg_br12_ca_kham ON ca_kham;
-CREATE TRIGGER trg_br12_ca_kham
-    BEFORE INSERT OR UPDATE OR DELETE ON ca_kham
-    FOR EACH ROW EXECUTE FUNCTION fn_br12_chu_ca_kham();
-
-DROP TRIGGER IF EXISTS trg_br12_don_thuoc ON don_thuoc;
-CREATE TRIGGER trg_br12_don_thuoc
-    BEFORE INSERT OR UPDATE OR DELETE ON don_thuoc
-    FOR EACH ROW EXECUTE FUNCTION fn_br12_chu_ca_kham();
-
-DROP TRIGGER IF EXISTS trg_br12_chi_dinh ON chi_tiet_chi_dinh;
-CREATE TRIGGER trg_br12_chi_dinh
-    BEFORE INSERT OR UPDATE OR DELETE ON chi_tiet_chi_dinh
-    FOR EACH ROW EXECUTE FUNCTION fn_br12_chu_ca_kham();
-
-DROP TRIGGER IF EXISTS trg_br12_chi_tiet_don_thuoc ON chi_tiet_don_thuoc;
-CREATE TRIGGER trg_br12_chi_tiet_don_thuoc
-    BEFORE INSERT OR UPDATE OR DELETE ON chi_tiet_don_thuoc
-    FOR EACH ROW EXECUTE FUNCTION fn_br12_chu_ca_kham();
-
--- =============================================================================
--- 9. BR04 & BR11 – Bảo vệ chi tiết xuất lô (Nguồn: V6 – TV3)
--- =============================================================================
-CREATE OR REPLACE FUNCTION fn_br04_chi_tiet_xuat_lo()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
-DECLARE
-    v_lo       lo_thuoc%ROWTYPE;
-    v_thuoc_dt BIGINT;
-BEGIN
-    SELECT * INTO v_lo FROM lo_thuoc WHERE lo_thuoc_id = NEW.lo_thuoc_id;
-    SELECT thuoc_id INTO v_thuoc_dt FROM chi_tiet_don_thuoc WHERE chi_tiet_dt_id = NEW.chi_tiet_dt_id;
-
-    IF v_lo.han_su_dung <= CURRENT_DATE THEN
-        RAISE EXCEPTION 'BR04: Lô % (thuốc %) đã hết hạn ngày %, không được xuất',
-            v_lo.so_lo, v_lo.thuoc_id, v_lo.han_su_dung USING ERRCODE = 'check_violation';
-    END IF;
-    IF v_lo.thuoc_id IS DISTINCT FROM v_thuoc_dt THEN
-        RAISE EXCEPTION 'BR11: Lô % thuộc thuốc % nhưng dòng đơn kê thuốc %',
-            v_lo.so_lo, v_lo.thuoc_id, v_thuoc_dt USING ERRCODE = 'check_violation';
-    END IF;
-    IF TG_OP = 'INSERT' AND v_lo.so_luong_ton < NEW.so_luong_xuat THEN
-        RAISE EXCEPTION 'BR04: Lô % chỉ còn % nhưng yêu cầu xuất %',
-            v_lo.so_lo, v_lo.so_luong_ton, NEW.so_luong_xuat USING ERRCODE = 'check_violation';
-    END IF;
-    RETURN NEW;
-END;
-$$;
-
-DROP TRIGGER IF EXISTS trg_br04_xuat_lo ON chi_tiet_xuat_lo;
-CREATE TRIGGER trg_br04_xuat_lo
-    BEFORE INSERT OR UPDATE OF lo_thuoc_id, so_luong_xuat ON chi_tiet_xuat_lo
-    FOR EACH ROW EXECUTE FUNCTION fn_br04_chi_tiet_xuat_lo();
